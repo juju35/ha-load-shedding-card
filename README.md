@@ -163,8 +163,8 @@ Wherever a value is expected, write an entity (`sensor.x`), one of its attribute
 | `kind` | Its picture: `ev`, `water_heater`, `heat_pump`, `radiator`, `dryer`, `washer`, `dishwasher`, `oven`, `pool` or `plug`; found from the name by default |
 | `entity` | The load itself, for its name and picture |
 | `priority` | Its place, when it is not the one in the list; shown « ? » when its entity gives none |
-| `power` | The power it draws |
-| `cap` | The power it is limited to |
+| `power` | The power it draws (W, kW, VA or kVA); a current in A is not a power and says « Power unknown » |
+| `cap` | What it is limited to: a power, or a value in the unit of its entity (`6 A`, `50 %`) |
 | `reason` | Why it is limited, shed or waiting |
 | `resume` | What it waits for to resume |
 | `delay` | How long is left at least: minutes, a duration sensor, or the time it ends |

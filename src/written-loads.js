@@ -2,7 +2,7 @@
 // The loads written in the options, whatever the coordinator behind their entities
 // ---------------------------------------------------------------------------
 import { num } from "./helpers.js";
-import { delayOf, entityOf, isApparent, kindOf, powerOf, readRef, timeAt, timeOf } from "./references.js";
+import { capOf, delayOf, entityOf, isApparent, kindOf, powerOf, readRef, timeAt, timeOf } from "./references.js";
 
 export const STATES = ["shed", "waiting", "limited", "normal"];
 // The states a coordinator says in these words are understood as they are; the others are given with `states`.
@@ -45,7 +45,7 @@ const loadOf = (hass, x, i, now) => {
   }
   // last_changed is when the state changed: an attribute has no such time.
   load.changed = x.state === entityOf(x.state) ? timeOf(st?.last_changed) : null;
-  if (state === "limited") load.cap = powerOf(hass, x.cap);
+  if (state === "limited") load.cap = capOf(hass, x.cap);
   if (state === "normal" || state === "unknown") return load;
   const at = timeAt(hass, x.resume_at, now);
   return { ...load, since: x.since === undefined ? load.changed : timeAt(hass, x.since, now), reason: text(hass, x.reason), resume: text(hass, x.resume), resumeAt: at > now ? at : null, delay: delayOf(hass, x.delay, now) };

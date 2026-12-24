@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2026-12-24
+
+### Fixes
+
+- A load limited in amperes said « capped at 6 W »: `cap` now keeps the unit of its entity (`6 A`, `50 %`) or the text written there (#1)
+- A sensor that is not a power (a current in A) given as `power`, `limit` or `restore_below` was read as watts: it is now unknown
+
 ## 1.0.0 - 2026-12-24
 
 ### Features

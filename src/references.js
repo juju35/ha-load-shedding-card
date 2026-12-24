@@ -21,12 +21,29 @@ export const readRef = (hass, ref) => {
   return { value: value === undefined || value === null || NO_VALUE.includes(String(value).trim().toLowerCase()) ? null : value, st };
 };
 
-// A power in W (or VA): a sensor in kW or kVA converted, a number written in the options taken as it is.
+const unitOf = (st) => String(st?.attributes?.unit_of_measurement ?? "").trim();
+const SCALES = { "": 1, k: 1000, K: 1000, M: 1e6, m: 0.001 };
+
+// A power in W (or VA): a sensor in kW or kVA converted, a number without a unit taken as it is. A value in another unit
+// (a current in A) is not a power.
 export const powerOf = (hass, ref) => {
   const { value, st } = readRef(hass, ref);
   const n = num(value);
   if (n === null) return null;
-  return /^k/i.test(String(st?.attributes?.unit_of_measurement ?? "").trim()) ? n * 1000 : n;
+  const unit = unitOf(st);
+  if (!unit) return n;
+  const scale = unit.match(/^([kKMm]?)(?:w|va)$/i)?.[1];
+  return scale === undefined ? null : n * SCALES[scale];
+};
+
+// What a load is limited to: a power, or a value in the unit of its entity (6 A, 50 %), or a text (« 6 A »).
+export const capOf = (hass, ref) => {
+  const power = powerOf(hass, ref);
+  if (power !== null) return { power };
+  const { value, st } = readRef(hass, ref);
+  if (value === null) return null;
+  const n = num(value);
+  return n === null ? { text: String(value) } : { value: n, unit: unitOf(st) };
 };
 
 export const isApparent = (hass, ref) => /va$/i.test(String(hass.states?.[entityOf(ref)]?.attributes?.unit_of_measurement ?? "").trim());

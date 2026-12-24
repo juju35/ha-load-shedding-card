@@ -133,11 +133,16 @@ export class LoadSheddingCard extends IllustratedCard {
     }</div><div class="gauge" role="img" aria-label="${esc(this._statsText())}"><b style="width:${pct(power)}"></b>${restore ? `<i style="left:${pct(restore)}"></i>` : ""}</div></div>`;
   }
 
+  _cap({ power, value, unit, text }) {
+    if (text) return text;
+    return power === undefined ? `${this._num(value, { maximumFractionDigits: 1 })} ${unit}` : this._power(power);
+  }
+
   // The state now, in a line: a measured zero is said as such, and so is a power that is not known.
   _nowText(l) {
     if (l.state === "unknown") return this._t("no_data");
     const parts = [l.power === null ? this._t("power_unknown") : this._power(l.power)];
-    if (l.state === "limited" && l.cap) parts.push(this._t("capped", { v: this._power(l.cap) }));
+    if (l.state === "limited" && l.cap) parts.push(this._t("capped", { v: this._cap(l.cap) }));
     if (l.state === "shed" && l.since) parts.push(this._t("shed_since", { time: this._time(l.since) }));
     if (l.met) parts.push(this._t("condition_met"));
     return parts.join(" · ");
