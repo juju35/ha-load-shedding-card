@@ -15,6 +15,7 @@ export default {
   lang_auto: "Samodejno",
   title: "Razbremenitev",
   nothing: "Razbremenitev ni najdena. Ustvarite pravilo v House Rules ali navedite porabnike v »loads«.",
+  not_rule: "{entity} ni senzor stanja pravila razbremenitve.",
   counted: "{state}: {n}",
   s_normal: "Normalno",
   s_limited: "Omejeno",

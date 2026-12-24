@@ -15,6 +15,7 @@ export default {
   lang_auto: "Аутоматски",
   title: "Растерећење",
   nothing: "Растерећење није пронађено. Направите правило у House Rules или наведите потрошаче у „loads“.",
+  not_rule: "{entity} није сензор стања правила растерећења.",
   counted: "{state}: {n}",
   s_normal: "Нормално",
   s_limited: "Ограничено",

@@ -104,7 +104,7 @@ The Marketplace registers the dashboard resource for you (`/local/community/ha-l
 
 ### Visual editor
 
-Edit a dashboard, click **Add card** and search for **Load Shedding Card** or **Load Shedding Mini Card**. The mini card's editor also has the full card's options, used by its unfolded view. `loads`, `power`, `limit` and `restore_below` are set in YAML only.
+Edit a dashboard, click **Add card** and search for **Load Shedding Card** or **Load Shedding Mini Card**. The mini card's editor also has the full card's options, used by its unfolded view. The rule is picked among the load shedding rules of House Rules. `loads`, `power`, `limit` and `restore_below` are set in YAML only.
 
 ### Minimal
 

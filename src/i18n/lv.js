@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automātiski",
   title: "Slodzes atslēgšana",
   nothing: "Slodzes atslēgšana nav atrasta. Izveidojiet kārtulu House Rules vai norādiet patērētājus sadaļā “loads”.",
+  not_rule: "{entity} nav slodzes atslēgšanas kārtulas stāvokļa sensors.",
   counted: "{state}: {n}",
   s_normal: "Normāls",
   s_limited: "Ierobežots",

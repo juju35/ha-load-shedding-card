@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatiskt",
   title: "Lastfrånkoppling",
   nothing: "Ingen lastfrånkoppling hittades. Skapa en regel i House Rules eller ange dina laster i ”loads”.",
+  not_rule: "{entity} är inte tillståndssensorn för en regel om lastfrånkoppling.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Begränsad",

@@ -109,6 +109,11 @@ test("the rule is found by itself, one that watches a limit first; none, and the
   assert.match(text(render(card(mc.LoadSheddingCard, {}, { ...hass, states: {} }))), /No load shedding found/);
 });
 
+test("another sensor picked in place of the rule is said, not shown as unknown", () => {
+  assert.match(text(render(card(mc.LoadSheddingCard, { entity: "sensor.house_power" }))), /sensor\.house_power is not the state sensor of a load shedding rule/);
+  for (const [entity, hass] of [[RULE, mockHass({ state: "unavailable" })], ["sensor.not_there_yet", mockHass()]]) assert.match(text(render(card(mc.LoadSheddingCard, { entity }, hass))), /No data from the coordinator/);
+});
+
 test("loads written in the options: what is given is shown, what is not is said", () => {
   const out = text(render(card(mc.LoadSheddingCard, WRITTEN)));
   assert.match(out, /1\.2 kVA of margin resumes under 7\.5 kVA/);
@@ -335,8 +340,12 @@ test("the editor names every field; loads of the YAML take the place of the rule
     ed._render();
     const list = ed._form.schema.flatMap((x) => x.schema ?? [x]);
     for (const s of list) assert.notEqual(ed._form.computeLabel(s), s.name);
+    if (config.offered) assert.deepEqual(plain(list.find((s) => s.name === "entity").selector.entity.include_entities), config.offered);
     return list.map((s) => s.name);
   };
+  // Only the rules are offered, and the one set already.
+  fields({ offered: [RULE] });
+  fields({ entity: "sensor.gone", offered: ["sensor.gone", RULE] });
   assert.ok(fields({}).includes("zoom"));
   assert.ok(fields({}).includes("entity"));
   assert.ok(!fields(WRITTEN).includes("entity"));

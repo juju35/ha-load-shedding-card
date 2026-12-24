@@ -2,6 +2,7 @@
 // Visual editors (ha-form)
 // ---------------------------------------------------------------------------
 import { lang, t } from "./helpers.js";
+import { rulesOf } from "./house-rules.js";
 
 // Options on by default (left out of the YAML while on).
 export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "illustration", "zoom"];
@@ -30,6 +31,11 @@ export class LoadSheddingCardEditor extends HTMLElement {
     this._render();
   }
 
+  // The rules to pick from, and the one already set even if it is unavailable now.
+  _rules() {
+    return [...new Set([...rulesOf(this._hass), this._config.entity].filter(Boolean))].sort();
+  }
+
   _schema() {
     const tr = (k) => t(this._hass, this._config, k);
     const toggles = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "illustration"];
@@ -37,7 +43,7 @@ export class LoadSheddingCardEditor extends HTMLElement {
     return [
       { name: "title", selector: { text: {} } },
       // Loads written in the YAML take the place of a rule.
-      ...(this._config.loads?.length ? [] : [{ name: "entity", selector: { entity: { filter: { integration: "house_rules", domain: "sensor" } } } }]),
+      ...(this._config.loads?.length ? [] : [{ name: "entity", selector: { entity: { include_entities: this._rules() } } }]),
       {
         type: "grid",
         name: "",

@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automat",
   title: "Deconectare sarcini",
   nothing: "Nu s-a găsit nicio deconectare de sarcini. Creați o regulă în House Rules sau enumerați consumatorii în „loads”.",
+  not_rule: "{entity} nu este senzorul de stare al unei reguli de deconectare a sarcinilor.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Limitat",

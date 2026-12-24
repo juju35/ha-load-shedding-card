@@ -69,7 +69,12 @@ export class LoadSheddingCard extends IllustratedCard {
   }
 
   _emptyText() {
-    return this._plan ? null : this._t("nothing");
+    if (!this._plan) return this._t("nothing");
+    // The entity of the options, there but not a rule: another sensor was picked. One that is unavailable or not there
+    // yet may be the right one.
+    const st = this._hass.states?.[this._config.entity];
+    const other = !this._written() && !this._plan.known && st && st.state !== "unavailable" && st.attributes?.rule_type !== "load_shedding";
+    return other ? this._t("not_rule", { entity: this._config.entity }) : null;
   }
 
   _count(state) {

@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automático",
   title: "Corte de cargas",
   nothing: "Nenhum corte de cargas encontrado. Crie uma regra no House Rules ou indique os seus equipamentos em «loads».",
+  not_rule: "{entity} não é o sensor de estado de uma regra de corte de cargas.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Limitado",

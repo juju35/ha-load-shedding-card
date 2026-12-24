@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatica",
   title: "Distacco carichi",
   nothing: "Nessun distacco carichi trovato. Crea una regla in House Rules oppure elenca i tuoi carichi in «loads».",
+  not_rule: "{entity} non è il sensore di stato di una regola di distacco carichi.",
   counted: "{state}: {n}",
   s_normal: "Normale",
   s_limited: "Limitato",

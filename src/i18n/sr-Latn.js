@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatski",
   title: "Rasterećenje",
   nothing: "Rasterećenje nije pronađeno. Napravite pravilo u House Rules ili navedite potrošače u „loads“.",
+  not_rule: "{entity} nije senzor stanja pravila rasterećenja.",
   counted: "{state}: {n}",
   s_normal: "Normalno",
   s_limited: "Ograničeno",

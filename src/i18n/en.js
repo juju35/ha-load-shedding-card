@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatic",
   title: "Load shedding",
   nothing: "No load shedding found. Set up a load shedding rule in House Rules, or list your loads in « loads ».",
+  not_rule: "{entity} is not the state sensor of a load shedding rule.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Limited",

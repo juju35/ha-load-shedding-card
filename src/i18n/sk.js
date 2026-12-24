@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automaticky",
   title: "Odľahčenie záťaže",
   nothing: "Nenašlo sa žiadne odľahčenie záťaže. Vytvorte pravidlo v House Rules alebo uveďte spotrebiče v „loads“.",
+  not_rule: "{entity} nie je senzor stavu pravidla odľahčenia záťaže.",
   counted: "{state}: {n}",
   s_normal: "Normálne",
   s_limited: "Obmedzené",

@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatisch",
   title: "Lastabwurf",
   nothing: "Kein Lastabwurf gefunden. Richte in House Rules eine Lastabwurf-Regel ein oder liste deine Verbraucher in „loads“ auf.",
+  not_rule: "{entity} ist nicht der Zustandssensor einer Lastabwurf-Regel.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Begrenzt",

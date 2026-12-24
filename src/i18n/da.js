@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatisk",
   title: "Lastafkobling",
   nothing: "Ingen lastafkobling fundet. Opret en regel i House Rules, eller angiv dine forbrugere i »loads«.",
+  not_rule: "{entity} er ikke tilstandssensoren for en regel om lastafkobling.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Begrænset",

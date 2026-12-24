@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatyczny",
   title: "Zrzut obciążenia",
   nothing: "Nie znaleziono zrzutu obciążenia. Utwórz regułę w House Rules albo wpisz odbiorniki w „loads”.",
+  not_rule: "{entity} nie jest czujnikiem stanu reguły zrzutu obciążenia.",
   counted: "{state}: {n}",
   s_normal: "Normalnie",
   s_limited: "Ograniczone",

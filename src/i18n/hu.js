@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatikus",
   title: "Terheléskorlátozás",
   nothing: "Nem található terheléskorlátozás. Hozzon létre szabályt a House Rulesban, vagy sorolja fel a fogyasztókat a „loads” alatt.",
+  not_rule: "A(z) {entity} nem egy terheléskorlátozási szabály állapotérzékelője.",
   counted: "{state}: {n}",
   s_normal: "Normál",
   s_limited: "Korlátozva",

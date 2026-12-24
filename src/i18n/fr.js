@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatique",
   title: "Délestage",
   nothing: "Aucun délestage trouvé. Créez une règle de délestage dans House Rules, ou listez vos équipements dans « loads ».",
+  not_rule: "{entity} n’est pas le capteur d’état d’une règle de délestage.",
   counted: "{state} : {n}",
   s_normal: "Normal",
   s_limited: "Limité",

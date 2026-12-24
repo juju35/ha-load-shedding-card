@@ -4,6 +4,9 @@
 import { num } from "./helpers.js";
 import { kindOf, powerOf, timeOf } from "./references.js";
 
+// The state sensors of the load shedding rules.
+export const rulesOf = (hass) => Object.keys(hass.states || {}).filter((id) => id.startsWith("sensor.") && isRule(hass.states[id]));
+
 const isRule = (st) => st?.attributes?.rule_type === "load_shedding" && Array.isArray(st.attributes.loads) && st.attributes.loads.length > 0;
 
 // The rule's sensor: the one of the options, else the first one found (a rule that watches a limit first).
@@ -12,7 +15,7 @@ export const findRule = (hass, config, before = null) => {
   // The one found before stays, unavailable included, rather than another rule in its place; the states are not searched
   // again on each of their changes.
   if (before && hass.states?.[before]) return before;
-  const rules = Object.keys(hass.states || {}).filter((id) => id.startsWith("sensor.") && isRule(hass.states[id]));
+  const rules = rulesOf(hass);
   return rules.find((id) => hass.states[id].attributes.max_power) ?? rules[0] ?? null;
 };
 

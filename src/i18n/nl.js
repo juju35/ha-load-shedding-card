@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automatisch",
   title: "Afschakeling",
   nothing: "Geen afschakeling gevonden. Maak in House Rules een afschakelregel, of zet je verbruikers in ‘loads’.",
+  not_rule: "{entity} is niet de statussensor van een afschakelregel.",
   counted: "{state}: {n}",
   s_normal: "Normaal",
   s_limited: "Beperkt",

@@ -15,6 +15,7 @@ export default {
   lang_auto: "Automático",
   title: "Desconexión de cargas",
   nothing: "No se ha encontrado ninguna desconexión de cargas. Cree una regla en House Rules o indique sus equipos en «loads».",
+  not_rule: "{entity} no es el sensor de estado de una regla de desconexión de cargas.",
   counted: "{state}: {n}",
   s_normal: "Normal",
   s_limited: "Limitado",
