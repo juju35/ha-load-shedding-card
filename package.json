@@ -1,6 +1,6 @@
 {
   "name": "ha-load-shedding-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read-only Lovelace card for load shedding in Home Assistant: loads by priority, what is limited or paused, why, and when it resumes",
   "repository": {
     "type": "git",

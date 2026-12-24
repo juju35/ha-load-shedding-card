@@ -58,6 +58,31 @@ test("powers in W, times and delays", () => {
   assert.equal(mc.delayOf(hass, "sensor.s", NOW), 90000);
 });
 
+test("a limit in amperes stays in amperes; a current is never read as a power", () => {
+  const hass = mockHass();
+  const set = (id, state, unit) => {
+    hass.states[id] = { state, attributes: unit ? { unit_of_measurement: unit } : {} };
+  };
+  const cap = (ref) => text(render(card(mc.LoadSheddingCard, { loads: [{ name: "EV", state: "sensor.heat_pump_status", cap: ref }] }, hass))).match(/capped at (.*?) Limited/)?.[1];
+  set("sensor.cap", "6", "A");
+  assert.equal(cap("sensor.cap"), "6 A");
+  set("sensor.cap", "0", "A");
+  assert.equal(cap("sensor.cap"), "0 A");
+  set("sensor.cap", "50", "%");
+  assert.equal(cap("sensor.cap"), "50 %");
+  set("sensor.cap", "1.4", "kW");
+  assert.equal(cap("sensor.cap"), "1.4 kW");
+  set("sensor.cap", "unavailable", "A");
+  assert.equal(cap("sensor.cap"), undefined);
+  assert.equal(cap("6 A"), "6 A");
+  assert.equal(cap(1400), "1.4 kW");
+  const units = [["6", "A", null], ["230", "V", null], ["5", "kWh", null], ["7.8", "kVA", 7800], ["2", "MW", 2e6], ["500", "mW", 0.5], ["900", undefined, 900]];
+  for (const [state, unit, power] of units) {
+    set("sensor.p", state, unit);
+    assert.equal(mc.powerOf(hass, "sensor.p"), power, `${state} ${unit}`);
+  }
+});
+
 test("states: the usual words, those of `states`, and nothing guessed", () => {
   assert.equal(mc.stateOf("Suspended"), "shed");
   assert.equal(mc.stateOf("limited"), "limited");
