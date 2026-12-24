@@ -1,0 +1,86 @@
+// ---------------------------------------------------------------------------
+// The loads of a House Rules `load_shedding` rule, from the attributes of its state sensor
+// ---------------------------------------------------------------------------
+import { num } from "./helpers.js";
+import { kindOf, powerOf, timeOf } from "./references.js";
+
+const isRule = (st) => st?.attributes?.rule_type === "load_shedding" && Array.isArray(st.attributes.loads) && st.attributes.loads.length > 0;
+
+// The rule's sensor: the one of the options, else the first one found (a rule that watches a limit first).
+export const findRule = (hass, config) => {
+  if (config.entity) return config.entity;
+  const rules = Object.keys(hass.states || {}).filter((id) => id.startsWith("sensor.") && isRule(hass.states[id]));
+  return rules.find((id) => hass.states[id].attributes.max_power) ?? rules[0] ?? null;
+};
+
+// The power sensor of a load's device, as House Rules looks for it.
+export const devicePower = (hass, entity) => {
+  const device = hass.entities?.[entity]?.device_id;
+  if (!device) return null;
+  const sensors = Object.values(hass.entities).filter((e) => e.device_id === device && e.entity_id.startsWith("sensor."));
+  return sensors.find((e) => ["power", "apparent_power"].includes(hass.states?.[e.entity_id]?.attributes?.device_class))?.entity_id ?? null;
+};
+
+const isShed = (event) => event?.action === "shed" || event?.action === "paused";
+
+// Why a load was shed, only from what the rule says: the period of its `during` option, or the power it noted in its
+// journal when it cut the load, above its limit.
+const reasonOf = (a, entity) => {
+  if (a.forced === true) return { key: "r_period" };
+  const event = (a.today?.events || []).filter((e) => e.entity_id === entity && isShed(e)).at(-1);
+  const max = num(a.max_power);
+  return event && max !== null && num(event.house) !== null && event.house > max ? { over: max, measured: event.house } : null;
+};
+
+export const ruleOf = (hass, id, now) => {
+  const st = hass.states?.[id];
+  if (!st || st.state === "unavailable" || !isRule(st)) return { id, known: false, loads: [], overrides: [] };
+  const a = st.attributes;
+  const power = num(a.power);
+  const restore = num(a.restore_below);
+  const shed = a.shed || [];
+  const loads = a.loads.map((entity, i) => {
+    const own = hass.states?.[entity];
+    const name = own?.attributes?.friendly_name || entity;
+    const sensor = devicePower(hass, entity);
+    const load = { id: entity, name, kind: kindOf(null, name, entity), priority: i + 1, power: powerOf(hass, sensor), info: sensor ?? id, state: "normal" };
+    if ((a.kept || []).includes(entity)) load.override = { until: null, key: "o_kept" };
+    if (!shed.includes(entity)) return own && own.state !== "unavailable" ? load : { ...load, state: "unknown" };
+    const since = timeOf(a.shed_info?.[entity]?.at);
+    // The last load cut comes back first, once the house draws less than the limit it is given back under.
+    const next = a.forced !== true && shed.at(-1) === entity && power !== null && restore !== null && power < restore;
+    const resume = a.forced === true ? { key: "end_period" } : restore !== null ? { under: restore } : null;
+    return { ...load, state: next ? "waiting" : "shed", met: next, since, reason: reasonOf(a, entity), resume };
+  });
+  const overrides = loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override }));
+  const until = timeOf(a.snoozed_until);
+  if (st.state === "disabled") overrides.unshift({ key: "o_off" });
+  else if (st.state === "snoozed") overrides.unshift({ key: "o_paused", until: until > now ? until : null });
+  if (a.dry_run === true) overrides.unshift({ key: "o_dry" });
+  return { id, known: true, loads, overrides, power, limit: num(a.max_power), restore, unit: a.unit === "VA" ? "VA" : "W", updated: timeOf(st.last_updated), rule: a };
+};
+
+// The day's journal keeps this many lines: when it is full, what came before its first line is not known.
+const JOURNAL = 40;
+
+// What a load went through since `from`, from the rule's journal of the day: [{ from, to, state }]. Before midnight, or
+// before a full journal's first line, nothing is known.
+export const journalOf = (a, load, from, now, midnight) => {
+  const events = a.today?.events || [];
+  const start = Math.max(from, midnight, events.length >= JOURNAL ? events[0].ts * 1000 : 0);
+  const mine = events.filter((e) => e.entity_id === load.id);
+  const out = start > from ? [{ from, to: start, state: "unknown" }] : [];
+  let at = start;
+  // Off when the day's first line gives it back, or since before the first line.
+  let state = mine.length ? (mine[0].action === "restored" ? "shed" : "normal") : load.since ? "shed" : load.state === "unknown" ? "unknown" : "normal";
+  for (const e of mine) {
+    const ts = e.ts * 1000;
+    if (ts > at) {
+      out.push({ from: at, to: ts, state });
+      at = ts;
+    }
+    state = isShed(e) ? "shed" : "normal";
+  }
+  if (now > at) out.push({ from: at, to: now, state });
+  return out;
+};
