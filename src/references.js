@@ -40,6 +40,25 @@ export const timeOf = (value) => {
   return Number.isFinite(ms) ? ms : null;
 };
 
+// The time an option gives. An input_datetime is written in the time zone of Home Assistant, which may not be the
+// browser's: its timestamp is read instead; with a time alone, the next time it comes.
+export const timeAt = (hass, ref, now) => {
+  const { value, st } = readRef(hass, ref);
+  const a = st?.attributes;
+  if (value === null || entityOf(ref) !== ref || !ref.startsWith("input_datetime.") || !Number.isFinite(a?.timestamp)) return timeOf(value);
+  if (a.has_date) return a.timestamp * 1000;
+  const at = midnightOf(now, hass.locale?.time_zone === "local" ? undefined : hass.config?.time_zone) + a.timestamp * 1000;
+  return at > now ? at : at + UNITS.d;
+};
+
+// The day's first instant in a time zone.
+export const midnightOf = (now, timeZone) => {
+  const p = {};
+  const f = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone });
+  for (const { type, value } of f.formatToParts(new Date(now))) p[type] = Number(value);
+  return Math.floor(now / 1000) * 1000 - (p.hour * 3600 + p.minute * 60 + p.second) * 1000;
+};
+
 const UNITS = { s: 1000, min: 60000, h: 3600000, d: 86400000 };
 
 // A delay in milliseconds: a number (minutes, or in the sensor's unit), or the time it ends at.
@@ -47,7 +66,7 @@ export const delayOf = (hass, ref, now) => {
   const { value, st } = readRef(hass, ref);
   const n = num(value);
   if (n !== null && n < 1e9) return n > 0 ? n * (UNITS[st?.attributes?.unit_of_measurement] ?? UNITS.min) : null;
-  const at = timeOf(value);
+  const at = timeAt(hass, ref, now);
   return at !== null && at > now ? at - now : null;
 };
 

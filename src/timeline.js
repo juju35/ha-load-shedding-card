@@ -24,7 +24,8 @@ const recordedOf = (load, from, now) => {
   let at = from;
   let state = "unknown";
   for (const r of rows) {
-    const ts = Math.max(from, (r.lc ?? r.lu) * 1000);
+    // `lc` is when the state itself changed: an attribute changed at `lu`.
+    const ts = Math.max(from, (attribute ? r.lu : (r.lc ?? r.lu)) * 1000);
     if (ts > now) break;
     if (ts > at) out.push({ from: at, to: ts, state });
     at = ts;

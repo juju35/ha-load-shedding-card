@@ -5,10 +5,11 @@ import { mockHass, NOW } from "../scripts/screenshots/mock.mjs";
 import { load } from "./load.mjs";
 import { source } from "./source.mjs";
 
-const mc = load(["readRef", "powerOf", "delayOf", "timeOf", "kindOf", "KINDS", "ROOMS", "stateOf", "ruleOf", "findRule", "writtenOf", "segmentsOf", "windowOf", "midnightOf", "ensureHistory", "store", "sceneSvg", "STRINGS", "LoadSheddingCard", "LoadSheddingMiniCard", "LoadSheddingMiniCardEditor"]);
+const mc = load(["readRef", "powerOf", "delayOf", "timeOf", "timeAt", "kindOf", "KINDS", "ROOMS", "stateOf", "ruleOf", "findRule", "devicePower", "writtenOf", "segmentsOf", "windowOf", "midnightOf", "ensureHistory", "store", "sceneSvg", "STRINGS", "LoadSheddingCard", "LoadSheddingMiniCard", "LoadSheddingMiniCardEditor"]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const RULE = "sensor.load_shedding_state";
 const MIN = 60000;
+const TZ = "Europe/Paris";
 beforeEach(() => mc.store.data.clear());
 
 const card = (Cls, config = {}, hass = mockHass()) => {
@@ -149,16 +150,18 @@ test("the pill says what matters most; normal only when every load is known", ()
 });
 
 const spans = (list) => plain(list.map((s) => [Math.round((s.from - NOW) / MIN), Math.round((s.to - NOW) / MIN), s.state, ...(s.estimate ? ["estimate"] : [])]));
-const timeline = (plan, i, tz = "Europe/Paris") => spans(mc.segmentsOf(plan, plan.loads[i], mc.windowOf(NOW, 3), mc.midnightOf(NOW, tz)));
+const timeline = (plan, i) => spans(mc.segmentsOf(plan, plan.loads[i], mc.windowOf(NOW, 3), mc.midnightOf(NOW, TZ)));
 
 test("the timeline of a House Rules rule, from its journal of the day", () => {
   const p = rule(mockHass());
   assert.deepEqual(timeline(p, 0), [[-135, -110, "normal"], [-110, -80, "shed"], [-80, -25, "normal"], [-25, 0, "shed"]]);
   assert.deepEqual(timeline(p, 2), [[-135, 0, "normal"]]);
-  // Past midnight the journal is gone: nothing is known before it, and a load shed since the day before stays so.
+  // Cut without a line in the journal: nothing is known before the time the rule says.
   const night = rule(change(mockHass(), { today: { events: [] } }));
-  assert.deepEqual(timeline(night, 0, "Asia/Karachi").length, 1);
-  assert.deepEqual(spans(mc.segmentsOf(night, night.loads[0], mc.windowOf(NOW, 3), NOW - 60 * MIN)), [[-135, -60, "unknown"], [-60, 0, "shed"]]);
+  assert.deepEqual(spans(mc.segmentsOf(night, night.loads[0], mc.windowOf(NOW, 3), NOW - 60 * MIN)), [[-135, -25, "unknown"], [-25, 0, "shed"]]);
+  // Cut before midnight: off since the day began.
+  const before = rule(change(mockHass(), { today: { events: [] }, shed_info: { "switch.ev_charger": { at: (NOW - 200 * MIN) / 1000 } } }));
+  assert.deepEqual(spans(mc.segmentsOf(before, before.loads[0], mc.windowOf(NOW, 3), NOW - 60 * MIN)), [[-135, -60, "unknown"], [-60, 0, "shed"]]);
 });
 
 test("the timeline of the loads of the options, from the history, and the estimate after now", async () => {
@@ -196,9 +199,65 @@ test("the history is asked once the timeline is open, once for several cards; no
   assert.match(text(render(el)), /Decision timeline/);
 });
 
+test("an attribute's history follows its own changes, not those of the state", () => {
+  const at = (min) => (NOW - min * MIN) / 1000;
+  const hass = mockHass();
+  hass.states["sensor.a"] = { state: "on", attributes: { mode: "shed" }, last_changed: new Date(NOW - 100 * MIN).toISOString() };
+  mc.store.data.set("sensor.a|true", { rows: [{ s: "on", a: { mode: "normal" }, lu: at(100) }, { s: "on", a: { mode: "shed" }, lu: at(40), lc: at(100) }] });
+  const plan = mc.writtenOf(hass, { loads: [{ state: "sensor.a.mode" }] }, NOW);
+  assert.deepEqual(timeline(plan, 0), [[-135, -100, "unknown"], [-100, -40, "normal"], [-40, 0, "shed"]]);
+});
+
+test("a House Rules rule that does not act has no load about to resume", () => {
+  const p = (attributes, state) => rule(change(mockHass(), attributes, state));
+  for (const [a, s] of [[{}, "snoozed"], [{}, "backoff"], [{ blocked_by: "master" }], [{ blocked_by: "conditions" }]]) assert.deepEqual(plain(p(a, s).loads.slice(0, 2).map((l) => l.state)), ["shed", "shed"]);
+  assert.deepEqual(plain(p({ backoff_until: NOW / 1000 + 600 }, "backoff").overrides), [{ key: "o_paused", until: NOW + 10 * MIN }]);
+  assert.equal(p({ blocked_by: "master" }).overrides[0].key, "o_paused");
+  assert.equal(p({ blocked_by: "conditions" }).overrides.length, 0);
+});
+
+test("the rule found stays while it is unavailable, even when there is another", () => {
+  const hass = mockHass();
+  hass.states["sensor.other_state"] = { state: "armed", attributes: { rule_type: "load_shedding", loads: ["switch.x"], max_power: 3000 } };
+  const el = card(mc.LoadSheddingCard, {}, hass);
+  render(el);
+  hass.states[RULE] = { state: "unavailable", attributes: {} };
+  assert.match(text(render(el)), /No data from the coordinator/);
+  delete hass.states[RULE];
+  render(el);
+  assert.equal(el._rule, "sensor.other_state");
+});
+
+test("the registry is read once, not on each update of the states", () => {
+  const hass = mockHass();
+  let reads = 0;
+  hass.entities = new Proxy(hass.entities, { ownKeys: (o) => (reads++, Reflect.ownKeys(o)) });
+  for (let i = 0; i < 5; i++) assert.equal(mc.devicePower({ ...hass }, "switch.ev_charger"), "sensor.ev_charger_power");
+  assert.equal(reads, 1);
+});
+
+test("an input_datetime is read in the time zone of Home Assistant, a time alone as the next one", () => {
+  const hass = mockHass();
+  assert.equal(mc.timeAt(hass, "input_datetime.dryer_override_until", NOW), NOW + 108 * MIN);
+  const time = (h) => {
+    hass.states["input_datetime.t"] = { state: `${h}:00:00`, attributes: { has_date: false, has_time: true, timestamp: h * 3600 } };
+    return mc.timeAt(hass, "input_datetime.t", NOW);
+  };
+  assert.equal(time(21), NOW + 108 * MIN);
+  assert.equal(time(18), NOW + (24 * 60 - 72) * MIN);
+});
+
+test("noise around zero is zero", () => {
+  assert.equal(card(mc.LoadSheddingCard)._power(-0.3), "0 W");
+});
+
 test("a click on a load opens what the card reads, not its switch", () => {
   const el = card(mc.LoadSheddingCard);
   assert.doesNotMatch(render(el), /data-arg="(switch|climate)\./);
+  // A load whose state is its own switch opens nothing.
+  const own = render(card(mc.LoadSheddingCard, { loads: [{ state: "switch.ev_charger", states: { normal: "on", shed: "off" } }] }));
+  assert.match(own, /<div class="tile s-shed"/);
+  assert.doesNotMatch(own, /data-action="info"/);
   click(el, "info", "sensor.ev_charger_power");
   assert.equal(el.events[0].type, "hass-more-info");
   assert.equal(el.events[0].detail.entityId, "sensor.ev_charger_power");

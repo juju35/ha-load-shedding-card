@@ -7,18 +7,31 @@ import { kindOf, powerOf, timeOf } from "./references.js";
 const isRule = (st) => st?.attributes?.rule_type === "load_shedding" && Array.isArray(st.attributes.loads) && st.attributes.loads.length > 0;
 
 // The rule's sensor: the one of the options, else the first one found (a rule that watches a limit first).
-export const findRule = (hass, config) => {
+export const findRule = (hass, config, before = null) => {
   if (config.entity) return config.entity;
+  // The one found before stays, unavailable included, rather than another rule in its place; the states are not searched
+  // again on each of their changes.
+  if (before && hass.states?.[before]) return before;
   const rules = Object.keys(hass.states || {}).filter((id) => id.startsWith("sensor.") && isRule(hass.states[id]));
   return rules.find((id) => hass.states[id].attributes.max_power) ?? rules[0] ?? null;
+};
+
+// The sensors of each device, listed once per registry: Home Assistant gives a new object when it changes.
+const registries = new WeakMap();
+const sensorsOf = (entities, device) => {
+  if (!registries.has(entities)) {
+    const devices = new Map();
+    for (const e of Object.values(entities)) if (e.device_id && e.entity_id.startsWith("sensor.")) devices.set(e.device_id, [...(devices.get(e.device_id) ?? []), e.entity_id]);
+    registries.set(entities, devices);
+  }
+  return registries.get(entities).get(device) ?? [];
 };
 
 // The power sensor of a load's device, as House Rules looks for it.
 export const devicePower = (hass, entity) => {
   const device = hass.entities?.[entity]?.device_id;
   if (!device) return null;
-  const sensors = Object.values(hass.entities).filter((e) => e.device_id === device && e.entity_id.startsWith("sensor."));
-  return sensors.find((e) => ["power", "apparent_power"].includes(hass.states?.[e.entity_id]?.attributes?.device_class))?.entity_id ?? null;
+  return sensorsOf(hass.entities, device).find((id) => ["power", "apparent_power"].includes(hass.states?.[id]?.attributes?.device_class)) ?? null;
 };
 
 const isShed = (event) => event?.action === "shed" || event?.action === "paused";
@@ -39,6 +52,8 @@ export const ruleOf = (hass, id, now) => {
   const power = num(a.power);
   const restore = num(a.restore_below);
   const shed = a.shed || [];
+  // Paused, stepping back, stopped by a condition or by the master switch, the rule gives nothing back.
+  const acts = !a.blocked_by && !["disabled", "snoozed", "backoff"].includes(st.state);
   const loads = a.loads.map((entity, i) => {
     const own = hass.states?.[entity];
     const name = own?.attributes?.friendly_name || entity;
@@ -48,14 +63,14 @@ export const ruleOf = (hass, id, now) => {
     if (!shed.includes(entity)) return own && own.state !== "unavailable" ? load : { ...load, state: "unknown" };
     const since = timeOf(a.shed_info?.[entity]?.at);
     // The last load cut comes back first, once the house draws less than the limit it is given back under.
-    const next = a.forced !== true && shed.at(-1) === entity && power !== null && restore !== null && power < restore;
+    const next = acts && a.forced !== true && shed.at(-1) === entity && power !== null && restore !== null && power < restore;
     const resume = a.forced === true ? { key: "end_period" } : restore !== null ? { under: restore } : null;
     return { ...load, state: next ? "waiting" : "shed", met: next, since, reason: reasonOf(a, entity), resume };
   });
   const overrides = loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override }));
-  const until = timeOf(a.snoozed_until);
+  const until = timeOf(st.state === "backoff" ? a.backoff_until : a.snoozed_until);
   if (st.state === "disabled") overrides.unshift({ key: "o_off" });
-  else if (st.state === "snoozed") overrides.unshift({ key: "o_paused", until: until > now ? until : null });
+  else if (["snoozed", "backoff"].includes(st.state) || a.blocked_by === "master") overrides.unshift({ key: "o_paused", until: until > now ? until : null });
   if (a.dry_run === true) overrides.unshift({ key: "o_dry" });
   return { id, known: true, loads, overrides, power, limit: num(a.max_power), restore, unit: a.unit === "VA" ? "VA" : "W", updated: timeOf(st.last_updated), rule: a };
 };
@@ -71,8 +86,13 @@ export const journalOf = (a, load, from, now, midnight) => {
   const mine = events.filter((e) => e.entity_id === load.id);
   const out = start > from ? [{ from, to: start, state: "unknown" }] : [];
   let at = start;
-  // Off when the day's first line gives it back, or since before the first line.
-  let state = mine.length ? (mine[0].action === "restored" ? "shed" : "normal") : load.since ? "shed" : load.state === "unknown" ? "unknown" : "normal";
+  // Off when the day's first line gives it back. Cut without a line, it is off since the time the rule says.
+  let state = mine.length ? (mine[0].action === "restored" ? "shed" : "normal") : load.since || load.state === "unknown" ? "unknown" : "normal";
+  if (!mine.length && load.since) {
+    if (load.since > at) out.push({ from: at, to: load.since, state });
+    at = Math.max(at, load.since);
+    state = "shed";
+  }
   for (const e of mine) {
     const ts = e.ts * 1000;
     if (ts > at) {

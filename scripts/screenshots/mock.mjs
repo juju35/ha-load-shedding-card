@@ -54,7 +54,7 @@ export const mockHass = ({ dark = false, state = "shed" } = {}) => {
   add("sensor.dryer_status", "normal", { friendly_name: "Tumble dryer" }, 115);
   add("sensor.dryer_power", 2100, { unit_of_measurement: "W", device_class: "power" });
   add("input_boolean.dryer_override", "on", {}, 40);
-  add("input_datetime.dryer_override_until", new Date(NOW + 108 * MIN).toISOString());
+  add("input_datetime.dryer_override_until", "2026-01-20 21:00:00", { has_date: true, has_time: true, timestamp: (NOW + 108 * MIN) / 1000 });
   add("sensor.pool_status", "unavailable");
   const row = (min, s) => ({ s, lu: ts(min) });
   const rows = {

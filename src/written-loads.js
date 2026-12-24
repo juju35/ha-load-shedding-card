@@ -2,7 +2,7 @@
 // The loads written in the options, whatever the coordinator behind their entities
 // ---------------------------------------------------------------------------
 import { num } from "./helpers.js";
-import { delayOf, entityOf, isApparent, kindOf, powerOf, readRef, timeOf } from "./references.js";
+import { delayOf, entityOf, isApparent, kindOf, powerOf, readRef, timeAt, timeOf } from "./references.js";
 
 export const STATES = ["shed", "waiting", "limited", "normal"];
 // The states a coordinator says in these words are understood as they are; the others are given with `states`.
@@ -29,23 +29,26 @@ const text = (hass, ref) => {
 
 const OVERRIDDEN = ["on", "true", "yes", "manual", "override", "active"];
 
+// What a click may open: a sensor, whose details hold no control.
+const READINGS = /^(sensor|binary_sensor)\./;
+
 const loadOf = (hass, x, i, now) => {
   const { value, st } = readRef(hass, x.state);
   const main = x.entity || entityOf(x.state) || entityOf(x.power);
   const name = x.name || hass.states?.[main]?.attributes?.friendly_name || main || String(i + 1);
   const state = stateOf(value, x.states);
   const priority = x.priority === undefined ? i + 1 : num(readRef(hass, x.priority).value);
-  const load = { id: `${i}-${main ?? name}`, name, kind: kindOf(x.kind, name, x.entity || main), priority, power: powerOf(hass, x.power), info: entityOf(x.power) ?? entityOf(x.state), state, ref: x.state, states: x.states };
+  const load = { id: `${i}-${main ?? name}`, name, kind: kindOf(x.kind, name, x.entity || main), priority, power: powerOf(hass, x.power), info: [x.power, x.state].map(entityOf).find((id) => READINGS.test(id)) ?? null, state, ref: x.state, states: x.states };
   if (x.override !== undefined && OVERRIDDEN.includes(word(readRef(hass, x.override).value))) {
-    const until = timeOf(readRef(hass, x.override_until).value);
+    const until = timeAt(hass, x.override_until, now);
     load.override = { key: "o_manual", until: until > now ? until : null };
   }
   // last_changed is when the state changed: an attribute has no such time.
   load.changed = x.state === entityOf(x.state) ? timeOf(st?.last_changed) : null;
   if (state === "limited") load.cap = powerOf(hass, x.cap);
   if (state === "normal" || state === "unknown") return load;
-  const at = timeOf(readRef(hass, x.resume_at).value);
-  return { ...load, since: x.since === undefined ? load.changed : timeOf(readRef(hass, x.since).value), reason: text(hass, x.reason), resume: text(hass, x.resume), resumeAt: at > now ? at : null, delay: delayOf(hass, x.delay, now) };
+  const at = timeAt(hass, x.resume_at, now);
+  return { ...load, since: x.since === undefined ? load.changed : timeAt(hass, x.since, now), reason: text(hass, x.reason), resume: text(hass, x.resume), resumeAt: at > now ? at : null, delay: delayOf(hass, x.delay, now) };
 };
 
 export const writtenOf = (hass, config, now) => {

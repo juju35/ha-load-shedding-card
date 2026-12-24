@@ -5,7 +5,7 @@ import { IllustratedCard } from "./base-card.js";
 import { ICONS } from "./core.js";
 import { esc, svgIcon } from "./helpers.js";
 import { devicePower, findRule, ruleOf } from "./house-rules.js";
-import { entityOf } from "./references.js";
+import { entityOf, midnightOf } from "./references.js";
 import { ensureHistory, store } from "./store.js";
 import { segmentsOf, windowOf } from "./timeline.js";
 import { entitiesOf, STATES, writtenOf } from "./written-loads.js";
@@ -38,7 +38,7 @@ export class LoadSheddingCard extends IllustratedCard {
     let ids = [];
     if (this._written()) ids = entitiesOf(this._config);
     else {
-      const rule = findRule(h, this._config) ?? this._rule;
+      const rule = findRule(h, this._config, this._rule) ?? this._rule;
       const loads = h.states?.[rule]?.attributes?.loads || [];
       ids = [rule, ...loads.flatMap((id) => [id, devicePower(h, id)])];
     }
@@ -48,8 +48,7 @@ export class LoadSheddingCard extends IllustratedCard {
   _collect() {
     if (this._written()) this._plan = writtenOf(this._hass, this._config, this._now());
     else {
-      // A rule that becomes unavailable loses its attributes: the one found before is kept.
-      this._rule = findRule(this._hass, this._config) ?? this._rule ?? null;
+      this._rule = findRule(this._hass, this._config, this._rule) ?? this._rule ?? null;
       this._plan = this._rule ? ruleOf(this._hass, this._rule, this._now()) : null;
     }
   }
@@ -92,7 +91,8 @@ export class LoadSheddingCard extends IllustratedCard {
   // A power in the unit of the house's: 640 W, 1.6 kW, 7.8 kVA.
   _power(v, unit = "W") {
     const kilo = Math.abs(v) >= 1000;
-    return `${this._num(kilo ? v / 1000 : v, { maximumFractionDigits: kilo ? 1 : 0 })} ${kilo ? "k" : ""}${unit}`;
+    // A meter's noise around zero is no « −0 W ».
+    return `${this._num(kilo ? v / 1000 : Math.round(v) || 0, { maximumFractionDigits: kilo ? 1 : 0 })} ${kilo ? "k" : ""}${unit}`;
   }
 
   _statsText() {
@@ -218,11 +218,3 @@ export class LoadSheddingCard extends IllustratedCard {
     return `${this._margin()}${head}${loads.map((l) => this._load(l)).join("")}${this._overrides()}${this._timeline()}`;
   }
 }
-
-// The day's first instant in the time zone of Home Assistant.
-export const midnightOf = (now, timeZone) => {
-  const p = {};
-  const f = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone });
-  for (const { type, value } of f.formatToParts(new Date(now))) p[type] = Number(value);
-  return Math.floor(now / 1000) * 1000 - (p.hour * 3600 + p.minute * 60 + p.second) * 1000;
-};

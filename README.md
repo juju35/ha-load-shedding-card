@@ -50,7 +50,7 @@ They work on top of the load shedding rules of [House Rules](https://github.com/
 - **Manual overrides** in effect, with their end when it is known
 - **Decision timeline**, folded: what each load went through over the last hours, hatched where nothing is known and for what is only estimated
 - The header follows the loads: the room of a load that is shed goes dark and its cable is cut, a limited one is dimmed. It shows the four that matter most
-- A click on a load opens the details of its power or of the coordinator's state, never its switch
+- A click on a load opens the details of its power sensor or of the sensor of its state, never its switch
 
 ### Load Shedding Mini Card
 
@@ -61,7 +61,7 @@ They work on top of the load shedding rules of [House Rules](https://github.com/
 
 | Integration | What the cards show |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="" width="16"> [House Rules](https://github.com/juju35/ha-house-rules) | Its `load_shedding` rule, found by itself: the loads and their order, those shed and since when, the reason, the power they resume under, the loads kept on by hand, the rule paused or off, and the day's journal |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="" width="16"> [House Rules](https://github.com/juju35/ha-house-rules) | Its `load_shedding` rule, found by itself: the loads and their order, those shed and since when, the reason, the power they resume under, the loads kept on by hand, the rule paused, off or in dry run, and the day's journal |
 | Any coordinator | The loads listed in `loads`, from the entities that give their state, reason, delay… |
 
 ## Prerequisites
@@ -296,7 +296,7 @@ The cards repeat what the coordinator gives. A reason, a condition or a delay th
 
 - **The order** is the one of the rule's `loads`.
 - **The reason** comes from the rule: the period of its `during` option, or the power it wrote in its journal when it cut the load, if that was above its limit.
-- **Waiting to resume**: the last load cut, once the house draws less than `restore_below`, since the rule gives it back first. How long it still waits is not given by the rule.
+- **Waiting to resume**: the last load cut, once the house draws less than `restore_below`, since the rule gives it back first; not while the rule is paused, off or stopped by a condition. How long it still waits is not given by the rule.
 - **The power of a load** is the one of the power sensor of the same device, when there is one.
 - **The timeline** follows the rule's journal, which starts again at midnight: what came before is hatched. House Rules has no « limited » state.
 
