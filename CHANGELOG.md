@@ -4,6 +4,7 @@
 
 ### Fixes
 - **Header**: the car of the picture is a new, more detailed green one.
+- **Header**: the whole picture is redrawn with more detail, by day and by night: higher rooms, every appliance, the meter and the grid. The appliance of a load that is shed stays easier to see in its dark room.
 
 ## 1.0.1 - 2026-12-24
 

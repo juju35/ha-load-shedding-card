@@ -321,7 +321,9 @@ test("the scene: every appliance in every state, by day and by night, from no lo
     assert.doesNotMatch(s, /NaN|undefined/);
     assert.equal((s.match(/class="flow"/g) || []).length, n ? 2 : 0);
     // The rooms stay inside the walls.
-    for (const [, x, w] of s.matchAll(/<svg x="([\d.]+)" y="43" width="([\d.]+)"/g)) assert.ok(Number(x) >= 190 && Number(x) + Number(w) <= 402.5, `${n}: ${x} ${w}`);
+    const rooms = [...s.matchAll(/<svg x="([\d.]+)" y="38" width="([\d.]+)"/g)];
+    assert.ok(rooms.length >= Math.max(n, 2), `${n}: ${rooms.length} rooms`);
+    for (const [, x, w] of rooms) assert.ok(Number(x) >= 190 && Number(x) + Number(w) <= 402.5, `${n}: ${x} ${w}`);
   }
 });
 
