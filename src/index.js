@@ -10,6 +10,7 @@ import "./written-loads.js";
 import "./store.js";
 import "./timeline.js";
 import "./shadow-dom-patching.js";
+import "./drawing.js";
 import "./appliances.js";
 import "./scene.js";
 import "./styles.js";

@@ -75,8 +75,10 @@ export const HEADER_STYLE = `
 
   /* ── Animations (each one a divisor of 6 s) ── */
   .scene .flow { animation: ls-flow 1s linear infinite; }
+  .scene .turn { animation: ls-turn 3s linear infinite; }
   .scene .light { animation: ls-light 3s ease-in-out infinite; }
   @keyframes ls-flow { to { stroke-dashoffset: -8; } }
+  @keyframes ls-turn { to { transform: rotate(360deg); } }
   @keyframes ls-light { 50% { fill-opacity: .7; } }
   @media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
 `;
