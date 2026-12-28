@@ -195,9 +195,9 @@ language: en
 |---|---|---|---|
 | `entity` | both | Auto | The state sensor of a House Rules `load_shedding` rule; the first one found by default. Not used with `loads` |
 | `loads` | both | — | **YAML only.** The loads of another coordinator, in the order they are shed (see above) |
-| `power` | both | — | **YAML only**, with `loads`. The power of the house (W, kW, VA or kVA) |
-| `limit` | both | — | **YAML only**, with `loads`. The power not to exceed: a number in W or VA, or an entity |
-| `restore_below` | both | — | **YAML only**, with `loads`. The power the loads resume under: a number in W or VA, or an entity |
+| `power` | both | — | **YAML only**, with `loads`. The power of the house (W, kW, VA or kVA). In W with a `limit` in VA, or the other way round, each keeps its unit and the margin says « Margin unknown »: one does not give the other |
+| `limit` | both | — | **YAML only**, with `loads`. The power not to exceed: a number in the unit of `power`, or an entity |
+| `restore_below` | both | — | **YAML only**, with `loads`. The power the loads resume under: a number in the unit of `limit`, or an entity |
 | `title` | both | `Load shedding` | Card title |
 | `show_title` | both | `true` | Show the title in the header; the status pill stays |
 | `show_subtitle` | both | `true` | Show the power under the title |

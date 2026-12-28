@@ -101,16 +101,18 @@ export class LoadSheddingCard extends IllustratedCard {
   }
 
   _statsText() {
-    const { power, limit, unit } = this._plan;
+    const { power, limit, unit, limitUnit = unit } = this._plan;
     if (power === null || power === undefined) return this._t("power_unknown");
     if (!(limit > 0)) return this._power(power, unit);
+    if (limitUnit !== unit) return `${this._power(power, unit)} / ${this._power(limit, limitUnit)}`;
     const share = limit >= 1000 ? this._num(power / 1000, { maximumFractionDigits: 1 }) : this._num(power, { maximumFractionDigits: 0 });
     return `${share} / ${this._power(limit, unit)}`;
   }
 
+  // A power in W says nothing of what is left of a limit in VA, nor the other way round.
   _share() {
-    const { power, limit } = this._plan;
-    return limit > 0 && power !== null ? power / limit : null;
+    const { power, limit, unit, limitUnit = unit } = this._plan;
+    return limit > 0 && power !== null && limitUnit === unit ? power / limit : null;
   }
 
   // The rooms show the loads that matter most, in the order they are shed.
@@ -122,15 +124,15 @@ export class LoadSheddingCard extends IllustratedCard {
 
   // What is left before the limit; nothing when no limit is set.
   _margin() {
-    const { power, limit, restore, unit, known, rule } = this._plan;
+    const { power, limit, restore, unit, limitUnit = unit, restoreUnit = limitUnit, known, rule } = this._plan;
     if (this._config.show_margin === false || !known || (!limit && (rule || this._config.limit === undefined))) return "";
-    if (!limit || power === null) return `<div class="line"><span class="sm">${esc(this._t("margin_unknown"))}</span></div>`;
+    if (!limit || power === null || limitUnit !== unit) return `<div class="line"><span class="sm">${esc(this._t("margin_unknown"))}</span></div>`;
     const left = limit - power;
     const level = left < 0 ? "shed" : left < limit * SHORT ? "limited" : "normal";
     const pct = (v) => `${Math.max(0, Math.min(100, (v / limit) * 100)).toFixed(1)}%`;
     return `<div class="s-${level}" data-key="margin"><div class="line"><span><span class="big">${esc(this._power(Math.abs(left), unit))}</span> <span>${esc(this._t(left < 0 ? "over_limit" : "margin_left"))}</span></span>${
-      restore ? `<span class="sm">${esc(this._t("resumes_under", { v: this._power(restore, unit) }))}</span>` : ""
-    }</div><div class="gauge" role="img" aria-label="${esc(this._statsText())}"><b style="width:${pct(power)}"></b>${restore ? `<i style="left:${pct(restore)}"></i>` : ""}</div></div>`;
+      restore ? `<span class="sm">${esc(this._t("resumes_under", { v: this._power(restore, restoreUnit) }))}</span>` : ""
+    }</div><div class="gauge" role="img" aria-label="${esc(this._statsText())}"><b style="width:${pct(power)}"></b>${restore && restoreUnit === limitUnit ? `<i style="left:${pct(restore)}"></i>` : ""}</div></div>`;
   }
 
   _cap({ power, value, unit, text }) {

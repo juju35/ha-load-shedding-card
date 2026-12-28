@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 - 2026-12-28
+
+### Fixes
+- **Margin**: a `power` in kW and a `limit` in kVA, or the other way round, each keep their unit (*3 kW / 12 kVA*), and the margin says *Margin unknown* instead of subtracting one from the other (#6).
+- A `power`, `limit` or `restore_below` without a unit takes the unit of the others.
+
 ## 1.0.2 - 2026-12-27
 
 ### Fixes

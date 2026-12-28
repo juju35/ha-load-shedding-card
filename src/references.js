@@ -46,7 +46,11 @@ export const capOf = (hass, ref) => {
   return n === null ? { text: String(value) } : { value: n, unit: unitOf(st) };
 };
 
-export const isApparent = (hass, ref) => /va$/i.test(String(hass.states?.[entityOf(ref)]?.attributes?.unit_of_measurement ?? "").trim());
+// What a power is: active ("W") or apparent ("VA"), null for a value without a unit. One does not give the other.
+export const powerUnit = (hass, ref) => {
+  const unit = unitOf(hass.states?.[entityOf(ref)]);
+  return /va$/i.test(unit) ? "VA" : /w$/i.test(unit) ? "W" : null;
+};
 
 // A time: a timestamp in seconds, or an ISO date.
 export const timeOf = (value) => {

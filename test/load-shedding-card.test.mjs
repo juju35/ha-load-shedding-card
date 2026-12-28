@@ -45,6 +45,42 @@ test("a value that is missing, unavailable or unknown is null, never zero", () =
   assert.equal(mc.readRef(hass, "Under 7.5 kVA for 5 min").value, "Under 7.5 kVA for 5 min");
 });
 
+test("a power in kW and a limit in kVA keep their units, and give no margin (#6)", () => {
+  const of = (power, limit, restore) => {
+    const st = ([state, unit]) => ({ state: String(state), attributes: unit ? { unit_of_measurement: unit } : {} });
+    const hass = { ...mockHass(), states: { "sensor.p": st(power), "sensor.l": st(limit), "sensor.l2": st(["normal"]), ...(restore ? { "sensor.r": st(restore) } : {}) } };
+    const config = { power: "sensor.p", limit: "sensor.l", loads: [{ name: "Wallbox", state: "sensor.l2" }], ...(restore ? { restore_below: "sensor.r" } : {}) };
+    const el = card(mc.LoadSheddingCard, config, hass);
+    return { html: render(el), el };
+  };
+  for (const [power, limit, stats] of [
+    [[3, "kW"], [12, "kVA"], "3 kW / 12 kVA"],
+    [[3000, "VA"], [12000, "W"], "3 kVA / 12 kW"],
+  ]) {
+    const { html, el } = of(power, limit);
+    assert.equal(el._statsText(), stats);
+    assert.equal(el._share(), null);
+    assert.match(text(html), /Margin unknown/);
+    assert.doesNotMatch(html, /of margin|class="gauge"/);
+  }
+  // The same quantity, or a limit without a unit: the margin is known.
+  for (const [power, limit, stats, margin] of [
+    [[3, "kVA"], [12, "kVA"], "3 / 12 kVA", /9 kVA of margin/],
+    [[3, "kW"], [12000, "W"], "3 / 12 kW", /9 kW of margin/],
+    [[3, "kVA"], [12000], "3 / 12 kVA", /9 kVA of margin/],
+    [[3000], [12, "kVA"], "3 / 12 kVA", /9 kVA of margin/],
+  ]) {
+    const { html, el } = of(power, limit);
+    assert.equal(el._statsText(), stats);
+    assert.match(text(html), margin);
+  }
+  // A resume threshold in the other quantity keeps its unit, without a mark on the bar.
+  const { html } = of([3, "kVA"], [12, "kVA"], [9, "kW"]);
+  assert.match(text(html), /9 kVA of margin resumes under 9 kW/);
+  assert.doesNotMatch(html, /<i style="left:75/);
+  assert.match(of([3, "kVA"], [12, "kVA"], [9, "kVA"]).html, /<i style="left:75/);
+});
+
 test("powers in W, times and delays", () => {
   const hass = mockHass();
   assert.equal(mc.powerOf(hass, "sensor.house_power"), 7800);
