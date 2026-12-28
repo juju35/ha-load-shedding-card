@@ -2,7 +2,7 @@
 // The loads written in the options, whatever the coordinator behind their entities
 // ---------------------------------------------------------------------------
 import { num } from "./helpers.js";
-import { capOf, delayOf, entityOf, isApparent, kindOf, powerOf, readRef, timeAt, timeOf } from "./references.js";
+import { capOf, delayOf, entityOf, kindOf, powerOf, powerUnit, readRef, timeAt, timeOf } from "./references.js";
 
 export const STATES = ["shed", "waiting", "limited", "normal"];
 // The states a coordinator says in these words are understood as they are; the others are given with `states`.
@@ -56,6 +56,10 @@ export const writtenOf = (hass, config, now) => {
     .filter((x) => x && typeof x === "object")
     .map((x, i) => loadOf(hass, x, i, now))
     .sort((a, b) => (a.priority ?? Number.POSITIVE_INFINITY) - (b.priority ?? Number.POSITIVE_INFINITY) || 0);
+  // A number without a unit is in the unit of the others.
+  const [own, max, under] = [config.power, config.limit, config.restore_below].map((ref) => powerUnit(hass, ref));
+  const unit = own ?? max ?? under ?? "W";
+  const limitUnit = max ?? unit;
   const updated = config.loads.map((x) => timeOf(hass.states?.[entityOf(x?.state)]?.last_updated)).filter(Boolean);
   return {
     known: loads.some((l) => l.state !== "unknown"),
@@ -64,7 +68,9 @@ export const writtenOf = (hass, config, now) => {
     power: powerOf(hass, config.power),
     limit: powerOf(hass, config.limit),
     restore: powerOf(hass, config.restore_below),
-    unit: isApparent(hass, config.power) || isApparent(hass, config.limit) ? "VA" : "W",
+    unit,
+    limitUnit,
+    restoreUnit: under ?? limitUnit,
     updated: updated.length ? Math.max(...updated) : null,
   };
 };
