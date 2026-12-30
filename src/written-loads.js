@@ -51,6 +51,8 @@ const loadOf = (hass, x, i, now) => {
   return { ...load, since: x.since === undefined ? load.changed : timeAt(hass, x.since, now), reason: text(hass, x.reason), resume: text(hass, x.resume), resumeAt: at > now ? at : null, delay: delayOf(hass, x.delay, now) };
 };
 
+export const overridesOf = (loads) => loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override }));
+
 export const writtenOf = (hass, config, now) => {
   const loads = config.loads
     .filter((x) => x && typeof x === "object")
@@ -64,7 +66,7 @@ export const writtenOf = (hass, config, now) => {
   return {
     known: loads.some((l) => l.state !== "unknown"),
     loads,
-    overrides: loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override })),
+    overrides: overridesOf(loads),
     power: powerOf(hass, config.power),
     limit: powerOf(hass, config.limit),
     restore: powerOf(hass, config.restore_below),

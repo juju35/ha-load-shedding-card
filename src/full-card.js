@@ -8,10 +8,12 @@ import { devicePower, findRule, ruleOf } from "./house-rules.js";
 import { entityOf, midnightOf } from "./references.js";
 import { ensureHistory, store } from "./store.js";
 import { segmentsOf, windowOf } from "./timeline.js";
-import { entitiesOf, STATES, writtenOf } from "./written-loads.js";
+import { entitiesOf, overridesOf, STATES, writtenOf } from "./written-loads.js";
 
 // The rooms of the header's house.
 export const ROOMS_SHOWN = 4;
+// How long what was known stays shown once its entities are gone, in ms.
+const HOLD = 30000;
 // Of the limit: the margin is said short under a fifth of it.
 const SHORT = 0.2;
 
@@ -46,11 +48,46 @@ export class LoadSheddingCard extends IllustratedCard {
   }
 
   _collect() {
-    if (this._written()) this._plan = writtenOf(this._hass, this._config, this._now());
+    let plan = null;
+    if (this._written()) plan = writtenOf(this._hass, this._config, this._now());
     else {
       this._rule = findRule(this._hass, this._config, this._rule) ?? this._rule ?? null;
-      this._plan = this._rule ? ruleOf(this._hass, this._rule, this._now()) : null;
+      if (this._rule) plan = ruleOf(this._hass, this._rule, this._now());
     }
+    this._plan = this._held(plan);
+  }
+
+  // The plan to show: while the coordinator reloads, or Home Assistant restarts, its entities are away for a few
+  // seconds. What was known of them stays meanwhile, rather than a card that folds and comes back, moving the page.
+  _held(plan) {
+    const kept = this._known && this._holdTimer !== "over" ? this._merged(plan, this._known) : plan;
+    if (kept === plan) {
+      this._forget();
+      this._known = plan?.known ? plan : null;
+      return plan;
+    }
+    this._known = kept;
+    this._holdTimer ??= setTimeout(() => {
+      this._holdTimer = "over";
+      this._dataChanged();
+    }, HOLD);
+    return kept;
+  }
+
+  // `plan` with what `known` says of the entities that are away; `plan` itself when none is.
+  _merged(plan, known) {
+    const away = (id) => !this._hass.states?.[id] || this._hass.states[id].state === "unavailable";
+    if (!this._written()) return plan && !plan.known && away(plan.id) ? known : plan;
+    const loads = plan.loads.map((l) => (l.state === "unknown" && away(entityOf(l.ref)) && known.loads.find((k) => k.id === l.id && k.state !== "unknown")) || l);
+    const power = plan.power === null && known.power !== null && away(entityOf(this._config.power));
+    if (!power && loads.every((l, i) => l === plan.loads[i])) return plan;
+    return { ...plan, known: true, loads, overrides: overridesOf(loads), ...(power ? { power: known.power, unit: known.unit, limitUnit: known.limitUnit, restoreUnit: known.restoreUnit } : {}) };
+  }
+
+  _forget() {
+    clearTimeout(this._holdTimer);
+    this._holdTimer = null;
+    this._known = null;
   }
 
   _window() {
@@ -119,7 +156,10 @@ export class LoadSheddingCard extends IllustratedCard {
   _scene() {
     const order = [...STATES, "unknown"];
     const loads = [...this._plan.loads].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)).slice(0, ROOMS_SHOWN);
-    return { loads, share: this._plan.known ? this._share() : null, known: this._plan.known };
+    // The needle moves by hundredths, and is at the end only once the limit is reached: the picture is not drawn again
+    // for a few watts.
+    const share = this._plan.known ? this._share() : null;
+    return { loads, share: share === null ? null : share >= 1 ? 1 : Math.min(0.99, Math.ceil(share * 100) / 100), known: this._plan.known };
   }
 
   // What is left before the limit; nothing when no limit is set.

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // What an option points at: an entity, an attribute of an entity, or a value written there
 // ---------------------------------------------------------------------------
-import { num } from "./helpers.js";
+import { formatter, num } from "./helpers.js";
 
 // "sensor.x", or "sensor.x.attribute" for one of its attributes.
 const REFERENCE = /^([a-z_]+\.[a-z0-9_]+)(?:\.(\w+))?$/;
@@ -75,7 +75,7 @@ export const timeAt = (hass, ref, now) => {
 // The day's first instant in a time zone.
 export const midnightOf = (now, timeZone) => {
   const p = {};
-  const f = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone });
+  const f = formatter(Intl.DateTimeFormat, "en-US", { hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone });
   for (const { type, value } of f.formatToParts(new Date(now))) p[type] = Number(value);
   return Math.floor(now / 1000) * 1000 - (p.hour * 3600 + p.minute * 60 + p.second) * 1000;
 };

@@ -3,11 +3,13 @@
 // itself (what it reads, what it says) is in full-card.js.
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { esc, fmtLang, svgIcon, t } from "./helpers.js";
+import { esc, fmtLang, formatter, svgIcon, t } from "./helpers.js";
 import { sceneSvg, skyOf } from "./scene.js";
-import { inDialog, morph, watchOutside } from "./shadow-dom-patching.js";
+import { inDialog, keepInPlace, morph, watchOutside } from "./shadow-dom-patching.js";
 import { store } from "./store.js";
 import { CARD_STYLE, COMMON_STYLE, HEADER_STYLE } from "./styles.js";
+
+const STYLES = `<style>${COMMON_STYLE}${HEADER_STYLE}${CARD_STYLE}</style>`;
 
 export class IllustratedCard extends HTMLElement {
   // The mini card shows its header alone until its detail button unfolds it.
@@ -28,7 +30,7 @@ export class IllustratedCard extends HTMLElement {
       if (inDialog(ev) || !(this._zoomed || this._open)) return;
       this._zoomed = false;
       this._open = false;
-      this._redraw();
+      keepInPlace(this, ev.composedPath()[0], () => this._redraw());
     };
   }
 
@@ -45,6 +47,8 @@ export class IllustratedCard extends HTMLElement {
     this.toggleAttribute?.("hide-title", config.show_title === false);
     this.toggleAttribute?.("hide-subtitle", config.show_subtitle === false);
     this._html = "";
+    this._drawnScene = null;
+    this._forget();
     this._update();
   }
 
@@ -76,6 +80,7 @@ export class IllustratedCard extends HTMLElement {
     // Left (another view, a conditional card hidden): everything folds back.
     this._open = false;
     this._zoomed = false;
+    this._forget();
   }
 
   // Data asked for has arrived: drawn again.
@@ -93,7 +98,7 @@ export class IllustratedCard extends HTMLElement {
 
   _num(n, options = {}) {
     try {
-      return new Intl.NumberFormat(this._loc(), options).format(n).replace(/^-/, "−");
+      return formatter(Intl.NumberFormat, this._loc(), options).format(n).replace(/^-/, "−");
     } catch (_e) {
       return String(n);
     }
@@ -105,9 +110,9 @@ export class IllustratedCard extends HTMLElement {
     const f = this._hass.locale?.time_format;
     const zone = this._hass.locale?.time_zone === "local" ? undefined : this._hass.config?.time_zone;
     const clock = f === "12" ? { hour12: true } : f === "24" ? { hourCycle: "h23" } : {};
-    const day = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(x));
+    const day = (x) => formatter(Intl.DateTimeFormat, "en-CA", { timeZone: zone }).format(new Date(x));
     const other = day(ms) === day(this._now()) ? {} : { weekday: "short" };
-    return new Intl.DateTimeFormat(this._loc(), { ...other, hour: "numeric", minute: "2-digit", ...clock, timeZone: zone }).format(new Date(ms));
+    return formatter(Intl.DateTimeFormat, this._loc(), { ...other, hour: "numeric", minute: "2-digit", ...clock, timeZone: zone }).format(new Date(ms));
   }
 
   _now() {
@@ -121,8 +126,26 @@ export class IllustratedCard extends HTMLElement {
     if (this.isConnected) this._loadData();
     const html = this._render();
     if (html === this._html) return;
+    // The styles and the picture are most of the card, and seldom change: those on the page are left out of what is
+    // read again.
+    const scene = html.includes(this._sceneSvg) ? this._sceneSvg : null;
+    let next = html;
+    if (this._html) next = next.replace(STYLES, "<style data-same></style>");
+    if (scene && scene === this._drawnScene) next = next.replace(scene, "<svg data-same></svg>");
+    this._drawnScene = scene;
     this._html = html;
-    morph(this.shadowRoot, html);
+    morph(this.shadowRoot, next);
+  }
+
+  // The picture, drawn again only when what it shows changes.
+  _picture(night) {
+    const scene = this._scene();
+    const key = JSON.stringify([scene.loads.map((l) => [l.kind, l.state]), scene.share, scene.known, night]);
+    if (key !== this._sceneKey) {
+      this._sceneKey = key;
+      this._sceneSvg = sceneSvg(scene, night);
+    }
+    return this._sceneSvg;
   }
 
   // Drawn again after an action of the user, the states unchanged.
@@ -155,7 +178,7 @@ export class IllustratedCard extends HTMLElement {
     if (this._config.illustration === false) return `<div class="header${this._isFolded() ? " folded" : ""}">${title}${this._pill()}${this._zoomButton()}</div>`;
     const night = this._night();
     const [a, b] = skyOf(night);
-    return `<div class="banner${night ? " night" : ""}" style="--sky-a:${a};--sky-b:${b}">${sceneSvg(this._scene(), night)}
+    return `<div class="banner${night ? " night" : ""}" style="--sky-a:${a};--sky-b:${b}">${this._picture(night)}
       <div class="head">${title}</div>${this._pill()}${this._zoomButton()}</div>`;
   }
 
@@ -167,10 +190,9 @@ export class IllustratedCard extends HTMLElement {
   }
 
   _render() {
-    const styles = `<style>${COMMON_STYLE}${HEADER_STYLE}${CARD_STYLE}</style>`;
     const empty = this._emptyText();
-    if (empty) return `${styles}<ha-card><div class="warning">${esc(empty)}</div></ha-card>`;
-    return `${styles}<ha-card>${this._header()}${this._isFolded() ? "" : `<div class="content">${this._body()}</div>`}</ha-card>`;
+    if (empty) return `${STYLES}<ha-card><div class="warning">${esc(empty)}</div></ha-card>`;
+    return `${STYLES}<ha-card>${this._header()}${this._isFolded() ? "" : `<div class="content">${this._body()}</div>`}</ha-card>`;
   }
 
   _click(ev) {

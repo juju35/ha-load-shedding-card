@@ -28,4 +28,11 @@ export const t = (hass, config, key, vars = {}) => {
 };
 
 export const svgIcon = (path, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+// The formatters of Intl are slow to make and never change: each is made once.
+const formats = new Map();
+export const formatter = (Type, loc, options) => {
+  const key = `${Type.name}|${loc}|${JSON.stringify(options)}`;
+  if (!formats.has(key)) formats.set(key, new Type(loc, options));
+  return formats.get(key);
+};
 export const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));

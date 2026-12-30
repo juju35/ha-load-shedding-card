@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+### Fixes
+- The page no longer jumps when House Rules or another coordinator reloads, or when Home Assistant restarts: what the card showed stays for 30 seconds at most, instead of a card that empties and comes back
+- **Timeline**: a click further down the page folds it without moving what you are reading, in Safari and the iOS app too
+
 ### Performance
+- A new power only updates the figures: the house is drawn again when a load changes state or the margin moves, not at each measure. Much less work on a phone or a wall tablet
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 
 ## 1.0.3 - 2026-12-28

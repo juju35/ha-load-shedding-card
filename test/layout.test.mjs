@@ -147,3 +147,103 @@ test("ten updates neither rebuild the nodes nor change the height", { timeout: 6
   assert.equal(r.moved, 0);
   assert.match(r.text, /2\.2 kW/);
 });
+
+// Safari has no scroll anchoring: what is read below the card stays only if the card sees to it.
+const below = (anchor) => async (page, config) => {
+  await page.evaluate(
+    ({ config, anchor }) => {
+      document.documentElement.style.overflowAnchor = anchor;
+      const el = document.createElement("load-shedding-card");
+      el.setConfig({ type: "custom:load-shedding-card", ...config });
+      el.hass = window.mockHass();
+      const text = Object.assign(document.createElement("div"), { id: "below", textContent: "below" });
+      text.style.height = "3000px";
+      document.body.append(el, text);
+      el.shadowRoot.querySelector('[data-action="fold"]').click();
+      scrollTo(0, text.getBoundingClientRect().top + scrollY - 300);
+    },
+    { config, anchor },
+  );
+  await page.waitForTimeout(100);
+};
+const topOf = (page) => page.evaluate(() => Math.round(document.getElementById("below").getBoundingClientRect().top));
+
+test("a click below the open timeline folds it without moving what is read there", { timeout: 60000 }, async (t) => {
+  if (skip) return t.skip(skip);
+  for (const anchor of ["none", "auto"]) {
+    const { page, errors } = await open();
+    await below(anchor)(page, WRITTEN);
+    const top = await topOf(page);
+    await page.mouse.click(50, 500);
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.querySelector("load-shedding-card")._open), false);
+    assert.ok(Math.abs((await topOf(page)) - top) <= 1, `${anchor}: moved from ${top} to ${await topOf(page)}`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test("a coordinator away for a moment leaves the card as it was; what stays away is said", { timeout: 60000 }, async (t) => {
+  if (skip) return t.skip(skip);
+  const { page, errors } = await open();
+  const r = await page.evaluate(
+    async (written) => {
+      const out = [];
+      const timers = [];
+      const real = window.setTimeout;
+      window.setTimeout = (f, ms, ...a) => (ms === 30000 ? timers.push(f) : real(f, ms, ...a));
+      for (const config of [{}, written]) {
+        const el = document.createElement("load-shedding-card");
+        el.setConfig({ type: "custom:load-shedding-card", ...config });
+        el.hass = window.mockHass();
+        document.body.appendChild(el);
+        const before = [el.offsetHeight, el.shadowRoot.textContent];
+        const gone = window.mockHass();
+        for (const id of Object.keys(gone.states)) if (/shedding|status|house_power/.test(id)) gone.states[id] = { ...gone.states[id], state: "unavailable", attributes: {} };
+        el.hass = gone;
+        const during = [el.offsetHeight, el.shadowRoot.textContent];
+        for (const f of timers.splice(0)) f();
+        const over = el.shadowRoot.textContent;
+        el.hass = window.mockHass();
+        out.push({ same: before.join() === during.join(), told: /No data|Unknown/.test(over), back: el.offsetHeight === before[0], pending: timers.length });
+        el.remove();
+      }
+      return out;
+    },
+    WRITTEN,
+  );
+  await page.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(r, [{ same: true, told: true, back: true, pending: 0 }, { same: true, told: true, back: true, pending: 0 }]);
+});
+
+test("a power that changes redraws neither the picture nor the styles", { timeout: 60000 }, async (t) => {
+  if (skip) return t.skip(skip);
+  const { page, errors } = await open();
+  const r = await page.evaluate(async (config) => {
+    const el = document.createElement("load-shedding-card");
+    el.setConfig({ type: "custom:load-shedding-card", ...config });
+    el.hass = window.mockHass();
+    document.body.appendChild(el);
+    const read = [];
+    const inner = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+    Object.defineProperty(HTMLTemplateElement.prototype, "innerHTML", { configurable: true, get: inner.get, set(v) { read.push(v.length); inner.set.call(this, v); } });
+    const paint = () => el.shadowRoot.querySelector(".scene").outerHTML;
+    const picture = paint();
+    const next = (id, state) => {
+      const hass = window.mockHass();
+      hass.states[id].state = String(state);
+      el.hass = hass;
+    };
+    next("sensor.dryer_power", 2600);
+    const kept = paint() === picture && el.shadowRoot.querySelector("style").textContent.length > 1000;
+    next("sensor.dryer_status", "suspended");
+    const redrawn = paint() !== picture;
+    next("sensor.dryer_status", "normal");
+    return { read: read[0], kept, redrawn, back: paint().length === picture.length };
+  }, WRITTEN);
+  await page.close();
+  assert.deepEqual(errors, []);
+  assert.ok(r.read < 12000, `${r.read} characters read again`);
+  assert.deepEqual([r.kept, r.redrawn, r.back], [true, true, true]);
+});
