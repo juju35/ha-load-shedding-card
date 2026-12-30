@@ -56,7 +56,6 @@ export default {
   ed_hours: "Godziny na osi czasu",
   ed_margin: "Zapas",
   title_grid: "Ograniczenie sieciowe",
-  r_grid: "Sygnał operatora sieci",
   since: "od {time}",
   limit_within: "W granicach limitu",
   limit_above: "Powyżej limitu",

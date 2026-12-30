@@ -56,7 +56,6 @@ export default {
   ed_hours: "Timmar på tidslinjen",
   ed_margin: "Marginal",
   title_grid: "Nätbegränsning",
-  r_grid: "Signal från nätbolaget",
   since: "sedan {time}",
   limit_within: "Under gränsen",
   limit_above: "Över gränsen",

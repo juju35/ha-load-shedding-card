@@ -56,7 +56,6 @@ export default {
   ed_hours: "Часов на шкале",
   ed_margin: "Запас",
   title_grid: "Ограничение от сети",
-  r_grid: "Сигнал сетевого оператора",
   since: "с {time}",
   limit_within: "В пределах лимита",
   limit_above: "Выше лимита",

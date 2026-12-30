@@ -56,7 +56,6 @@ export default {
   ed_hours: "Hours in the timeline",
   ed_margin: "Margin",
   title_grid: "Grid dimming",
-  r_grid: "Grid operator signal",
   since: "since {time}",
   limit_within: "Within the limit",
   limit_above: "Above the limit",

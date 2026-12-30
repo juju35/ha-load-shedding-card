@@ -56,7 +56,6 @@ export default {
   ed_hours: "Stundas laika joslā",
   ed_margin: "Rezerve",
   title_grid: "Tīkla ierobežojums",
-  r_grid: "Tīkla operatora signāls",
   since: "kopš {time}",
   limit_within: "Limita robežās",
   limit_above: "Virs limita",

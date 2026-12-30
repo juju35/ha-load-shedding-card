@@ -56,7 +56,6 @@ export default {
   ed_hours: "Ore în cronologie",
   ed_margin: "Marjă",
   title_grid: "Limitare de rețea",
-  r_grid: "Semnalul operatorului de rețea",
   since: "de la {time}",
   limit_within: "În limită",
   limit_above: "Peste limită",

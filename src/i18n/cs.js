@@ -56,7 +56,6 @@ export default {
   ed_hours: "Hodiny na časové ose",
   ed_margin: "Rezerva",
   title_grid: "Omezení ze sítě",
-  r_grid: "Signál provozovatele sítě",
   since: "od {time}",
   limit_within: "V rámci limitu",
   limit_above: "Nad limitem",

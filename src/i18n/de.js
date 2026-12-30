@@ -56,7 +56,6 @@ export default {
   ed_hours: "Stunden im Verlauf",
   ed_margin: "Reserve",
   title_grid: "Netzdimmung",
-  r_grid: "Signal des Netzbetreibers",
   since: "seit {time}",
   limit_within: "Unter der Grenze",
   limit_above: "Über der Grenze",

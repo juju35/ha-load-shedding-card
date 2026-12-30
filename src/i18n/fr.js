@@ -56,7 +56,6 @@ export default {
   ed_hours: "Heures de la frise",
   ed_margin: "Marge",
   title_grid: "Limitation par le réseau",
-  r_grid: "Signal du gestionnaire de réseau",
   since: "depuis {time}",
   limit_within: "Limite respectée",
   limit_above: "Limite dépassée",

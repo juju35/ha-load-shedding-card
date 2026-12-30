@@ -56,7 +56,6 @@ export default {
   ed_hours: "Ure na časovnici",
   ed_margin: "Rezerva",
   title_grid: "Omejitev iz omrežja",
-  r_grid: "Signal operaterja omrežja",
   since: "od {time}",
   limit_within: "V mejah omejitve",
   limit_above: "Nad omejitvijo",

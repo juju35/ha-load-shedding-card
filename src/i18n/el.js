@@ -56,7 +56,6 @@ export default {
   ed_hours: "Ώρες στο χρονολόγιο",
   ed_margin: "Περιθώριο",
   title_grid: "Περιορισμός δικτύου",
-  r_grid: "Σήμα του διαχειριστή δικτύου",
   since: "από {time}",
   limit_within: "Εντός ορίου",
   limit_above: "Πάνω από το όριο",

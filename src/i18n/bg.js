@@ -56,7 +56,6 @@ export default {
   ed_hours: "Часове в хронологията",
   ed_margin: "Резерв",
   title_grid: "Ограничение от мрежата",
-  r_grid: "Сигнал от мрежовия оператор",
   since: "от {time}",
   limit_within: "В границата",
   limit_above: "Над границата",

@@ -56,7 +56,6 @@ export default {
   ed_hours: "Сати на временској линији",
   ed_margin: "Резерва",
   title_grid: "Мрежно ограничење",
-  r_grid: "Сигнал оператора мреже",
   since: "од {time}",
   limit_within: "У границама",
   limit_above: "Изнад границе",

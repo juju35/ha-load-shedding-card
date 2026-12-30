@@ -460,7 +460,7 @@ test("a load with its own limit: within, above, not in effect", () => {
   assert.doesNotMatch(grid, /Reason/);
 });
 
-test("a limit is only compared with a power of its own unit, and one that is known", () => {
+test("a limit is only compared with a power of its own unit", () => {
   const hass = mockHass();
   const loads = (limit, extra = {}) => ({ ...LIMITS, loads: [{ ...LIMITS.loads[0], limit, ...extra }] });
   hass.states["sensor.kva"] = { state: "4.2", attributes: { unit_of_measurement: "kVA" } };
@@ -470,7 +470,8 @@ test("a limit is only compared with a power of its own unit, and one that is kno
   assert.equal(bar(loads("sensor.kw")), true);
   assert.equal(bar(loads("sensor.kva")), false);
   assert.equal(bar(loads("sensor.amps")), false);
-  assert.equal(bar(loads(4200, { power: "sensor.gone" })), false);
+  // A power that is lost leaves an empty bar.
+  assert.doesNotMatch(render(card(mc.LoadSheddingCard, loads(4200, { power: "sensor.gone" }), hass)), /<b style="width/);
   assert.match(text(render(card(mc.LoadSheddingCard, loads(4200, { power: "sensor.gone" }), hass))), /Power unknown/);
 });
 
@@ -499,7 +500,7 @@ test("a House Rules rule that dims on the signal of the grid operator", () => {
   const el = card(mc.LoadSheddingCard, {}, hass);
   const html = text(render(el));
   assert.match(html, /Grid dimming/);
-  assert.match(html, /Heat pump 3\.6 kW · since 18:38 Limited Within the limit 3\.6 kW \/ 4\.8 kW Reason Grid operator signal Delay 1 hr 26 min/);
+  assert.match(html, /Heat pump 3\.6 kW · since 18:38 Limited Within the limit 3\.6 kW \/ 4\.8 kW Delay 1 hr 26 min/);
   assert.deepEqual(plain(el._plan.loads.map((l) => [l.kind, l.state])), [["heat_pump", "limited"], ["ev", "normal"], ["battery", "unknown"]]);
   const w = mc.windowOf(NOW, 3);
   const mins = (id) => plain(mc.segmentsOf(el._plan, el._plan.loads[id], w, 0)).filter((s) => !s.estimate).map((s) => [s.state, Math.round((s.to - s.from) / MIN)]);
@@ -513,4 +514,29 @@ test("a load shedding rule comes before one that dims", () => {
   hass.states[RULE] = mockHass().states[RULE];
   assert.equal(mc.findRule(hass, {}), RULE);
   assert.equal(mc.findRule(hass, { entity: DIMMING }), DIMMING);
+});
+
+test("grid dimming: the tiles keep their lines when a signal ends or a power is lost", () => {
+  const lines = (change) => {
+    const hass = dimming();
+    const group = hass.states[DIMMING].attributes.groups[0];
+    Object.assign(group, { ends: null }, change);
+    return render(card(mc.LoadSheddingCard, { show_timeline: false }, hass));
+  };
+  const count = (html) => ["class=\"facts\"", "class=\"gauge\"", "class=\"now\""].map((x) => html.split(x).length);
+  const on = count(lines({}));
+  assert.deepEqual(count(lines({ signal: false, since: null })), on);
+  const lost = lines({ power: null });
+  assert.deepEqual(count(lost), on);
+  assert.match(text(lost), /Power unknown — \/ 4\.8 kW/);
+});
+
+test("grid dimming: a group given back before the end of the signal is no longer limited", () => {
+  const hass = dimming();
+  Object.assign(hass.states[DIMMING].attributes.groups[0], { state: "released", power: 11000 });
+  const el = card(mc.LoadSheddingCard, {}, hass);
+  const html = text(render(el));
+  assert.equal(el._plan.loads[0].state, "normal");
+  assert.match(html, /Heat pump 11 kW Normal Not in effect 11 kW \/ 4\.8 kW/);
+  assert.doesNotMatch(html, /Above the limit/);
 });

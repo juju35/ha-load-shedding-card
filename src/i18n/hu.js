@@ -56,7 +56,6 @@ export default {
   ed_hours: "Az idővonal órái",
   ed_margin: "Tartalék",
   title_grid: "Hálózati korlátozás",
-  r_grid: "A hálózatüzemeltető jele",
   since: "{time} óta",
   limit_within: "A határon belül",
   limit_above: "A határ felett",

@@ -65,11 +65,13 @@ const pausesOf = (st, now) => {
 const dimmingOf = (id, st, now) => {
   const a = st.attributes;
   const loads = a.groups.map((g, i) => {
+    // Given back before the end of the signal (cancelled, or its longest time reached): no limit holds it any more.
+    if (g.state === "released") g = { ...g, signal: false };
     const signal = g.signal === null || g.signal === undefined ? null : g.signal === true;
     const load = { id: `${i}-${g.name}`, name: g.name, kind: kindOf(g.kind, g.name, g.command), priority: null, power: num(g.power), limit: num(g.limit), info: g.power_entity ?? id, state: signal === null ? "unknown" : signal ? "limited" : "normal" };
     if (!signal) return load;
     const ends = timeOf(g.ends);
-    return { ...load, since: timeOf(g.since), reason: { key: "r_grid" }, delay: ends > now ? ends - now : null };
+    return { ...load, since: timeOf(g.since), delay: ends > now ? ends - now : null };
   });
   return { id, known: true, dimming: true, loads, overrides: pausesOf(st, now), power: null, limit: null, restore: null, unit: "W", updated: timeOf(st.last_updated), rule: a };
 };

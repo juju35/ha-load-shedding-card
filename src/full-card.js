@@ -233,21 +233,24 @@ export class LoadSheddingCard extends IllustratedCard {
     if (l.state === "normal" || l.state === "unknown") return "";
     const none = `<span class="none">${esc(this._t("not_provided"))}</span>`;
     const said = (v) => (v ? `<span>${esc(v)}</span>` : none);
-    const rows = [["reason", said(this._reason(l))]];
+    // The title already says why a rule that dims does: a line less that comes and goes with each signal.
+    const rows = this._plan.dimming ? [] : [["reason", said(this._reason(l))]];
     if (l.state !== "limited" || l.resume) rows.push(["resume", said(this._resume(l))]);
     if (l.delay) rows.push(["delay", said(this._duration(l.delay))]);
     if (l.resumeAt) rows.push(["estimated", `<em>${esc(this._t("around", { time: this._time(l.resumeAt) }))}</em>`]);
+    if (!rows.length) return "";
     return `<span class="facts">${rows.map(([key, value]) => `<span>${esc(this._t(key))}</span>${value}`).join("")}</span>`;
   }
 
   // What the load draws against its own limit, and whether it keeps to it while the limit is in effect.
   _own(l) {
-    if (!(l.limit > 0) || l.power === null || l.state === "unknown") return "";
+    if (!(l.limit > 0) || l.state === "unknown") return "";
     const over = l.power > l.limit;
-    const [level, key] = !this._inEffect(l) ? ["unknown", "limit_idle"] : over ? ["shed", "limit_above"] : ["normal", "limit_within"];
+    // Without a measure the bar stays, empty: the page does not move each time a sensor is lost.
+    const [level, key] = l.power === null ? ["unknown", "power_unknown"] : !this._inEffect(l) ? ["unknown", "limit_idle"] : over ? ["shed", "limit_above"] : ["normal", "limit_within"];
     // The limit stands at five eighths of the bar: how far over it a load is still shows.
     const pct = Math.min(100, (l.power / l.limit) * 62.5).toFixed(1);
-    return `<span class="own s-${level}"><span class="line"><span class="now">${esc(this._t(key))}</span><span class="sm">${esc(this._power(l.power))} / ${esc(this._power(l.limit))}</span></span><span class="gauge" aria-hidden="true"><b style="width:${pct}%"></b><i style="left:62.5%"></i></span></span>`;
+    return `<span class="own s-${level}"><span class="line"><span class="now">${esc(this._t(key))}</span><span class="sm">${l.power === null ? "—" : esc(this._power(l.power))} / ${esc(this._power(l.limit))}</span></span><span class="gauge" aria-hidden="true">${l.power === null ? "" : `<b style="width:${pct}%"></b>`}<i style="left:62.5%"></i></span></span>`;
   }
 
   _ordered() {

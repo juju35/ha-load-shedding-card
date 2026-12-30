@@ -56,7 +56,6 @@ export default {
   ed_hours: "Uren in de tijdlijn",
   ed_margin: "Marge",
   title_grid: "Netbegrenzing",
-  r_grid: "Signaal van de netbeheerder",
   since: "sinds {time}",
   limit_within: "Binnen de grens",
   limit_above: "Boven de grens",

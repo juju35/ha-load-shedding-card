@@ -56,7 +56,6 @@ export default {
   ed_hours: "Horas da cronologia",
   ed_margin: "Margem",
   title_grid: "Limitação pela rede",
-  r_grid: "Sinal do operador da rede",
   since: "desde as {time}",
   limit_within: "Dentro do limite",
   limit_above: "Acima do limite",
