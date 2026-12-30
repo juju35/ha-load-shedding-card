@@ -157,8 +157,10 @@ test("a House Rules rule: overrides, a load that is unavailable, a rule that is"
   assert.equal(rule(hass).loads[3].state, "unknown");
   const el = card(mc.LoadSheddingCard);
   render(el);
-  // Its attributes are gone: the rule found before is kept, and nothing is said of its loads.
+  // Its attributes are gone: the rule found before is kept, with its loads for a moment, then nothing is said of them.
   el._hass = mockHass({ state: "unavailable" });
+  assert.match(text(render(el)), /EV charger/);
+  el._holdTimer = "over";
   assert.match(text(render(el)), /Unknown.*No data from the coordinator/);
 });
 
@@ -288,6 +290,9 @@ test("the rule found stays while it is unavailable, even when there is another",
   const el = card(mc.LoadSheddingCard, {}, hass);
   render(el);
   hass.states[RULE] = { state: "unavailable", attributes: {} };
+  render(el);
+  assert.equal(el._rule, RULE);
+  el._holdTimer = "over";
   assert.match(text(render(el)), /No data from the coordinator/);
   delete hass.states[RULE];
   render(el);
@@ -412,4 +417,32 @@ test("the editor names every field; loads of the YAML take the place of the rule
   assert.ok(fields({}).includes("zoom"));
   assert.ok(fields({}).includes("entity"));
   assert.ok(!fields(WRITTEN).includes("entity"));
+});
+
+test("one load away is held on its own: the others follow their entities", () => {
+  const hass = mockHass();
+  const el = card(mc.LoadSheddingCard, WRITTEN, hass);
+  render(el);
+  hass.states["sensor.wallbox_status"] = { ...hass.states["sensor.wallbox_status"], state: "unavailable" };
+  hass.states["sensor.dryer_status"] = { ...hass.states["sensor.dryer_status"], state: "limited" };
+  render(el);
+  const states = () => plain(el._plan.loads.map((l) => l.state));
+  assert.deepEqual(states(), ["shed", "waiting", "limited", "limited", "unknown"]);
+  el._holdTimer = "over";
+  render(el);
+  assert.deepEqual(states(), ["unknown", "waiting", "limited", "limited", "unknown"]);
+  // Still away, it no longer keeps another one from being held.
+  hass.states["sensor.boiler_status"] = { ...hass.states["sensor.boiler_status"], state: "unavailable" };
+  render(el);
+  render(el);
+  assert.deepEqual(states(), ["unknown", "waiting", "limited", "limited", "unknown"]);
+});
+
+test("a state that is unknown to the card, its entity there, is not held", () => {
+  const hass = mockHass();
+  const el = card(mc.LoadSheddingCard, WRITTEN, hass);
+  render(el);
+  hass.states["sensor.wallbox_status"] = { ...hass.states["sensor.wallbox_status"], state: "something else" };
+  render(el);
+  assert.equal(el._plan.loads[0].state, "unknown");
 });

@@ -66,6 +66,7 @@ export const load = (names) => {
     setInterval: () => 0,
     setTimeout: () => 0,
     clearInterval() {},
+    clearTimeout() {},
     Intl,
     Date,
   };

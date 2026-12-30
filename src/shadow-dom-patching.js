@@ -28,6 +28,8 @@ export const patchChildren = (cur, next) => {
     }
     used.add(o);
     if (o !== ref) cur.insertBefore(o, ref);
+    // Said to be as it is on the page: not looked into.
+    if (n.nodeType === 1 && n.hasAttribute("data-same")) return;
     if (n.nodeType === 1) {
       patchAttrs(o, n);
       patchChildren(o, n);
@@ -39,6 +41,25 @@ export const morph = (root, html) => {
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
   patchChildren(root, tpl.content);
+};
+
+// What scrolls a node: the nearest box around it that does, through the shadow roots, else the page.
+const scrollerOf = (node) => {
+  for (let n = node; n; n = n.assignedSlot ?? n.parentNode ?? n.host) {
+    if (n.nodeType === 1 && n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+  }
+  return document.scrollingElement;
+};
+
+// Runs `change`, which may shorten the card, and leaves `node` where it is on the screen: Safari does not hold what is
+// read below the card in its place, as the other browsers do.
+export const keepInPlace = (card, node, change) => {
+  const top = () => (node?.isConnected && node.getBoundingClientRect ? node.getBoundingClientRect().top : null);
+  const before = top();
+  change();
+  const after = top();
+  if (before === null || after === null || Math.abs(after - before) < 1) return;
+  scrollerOf(card)?.scrollBy(0, after - before);
 };
 
 // A click inside a dialog (more-info opened from the card) is not a click outside the card.

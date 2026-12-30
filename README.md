@@ -290,7 +290,7 @@ The coordinator unavailable:
 
 ### What the cards say, and what they do not
 
-The cards repeat what the coordinator gives. A reason, a condition or a delay that is missing is « Not provided »; a state they do not know is « Unknown ». An estimate that is already past is left out.
+The cards repeat what the coordinator gives. A reason, a condition or a delay that is missing is « Not provided »; a state they do not know is « Unknown ». An estimate that is already past is left out. While the entities of the coordinator are away for a moment (it reloads, Home Assistant restarts), what was known stays for 30 seconds at most; then they say « Unknown ».
 
 ### With House Rules
 
