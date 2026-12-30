@@ -174,7 +174,7 @@ export class IllustratedCard extends HTMLElement {
   _header() {
     const stats = this._statsText();
     const title = `<div class="badge s-${this._level()}">${svgIcon(ICONS.badge)}</div>
-      <div class="titles"><div class="name">${esc(this._config.title || this._t("title"))}</div>${stats ? `<div class="stats" title="${esc(stats)}">${esc(stats)}</div>` : ""}</div>`;
+      <div class="titles"><div class="name">${esc(this._config.title || this._t(this._plan?.dimming ? "title_grid" : "title"))}</div>${stats ? `<div class="stats" title="${esc(stats)}">${esc(stats)}</div>` : ""}</div>`;
     if (this._config.illustration === false) return `<div class="header${this._isFolded() ? " folded" : ""}">${title}${this._pill()}${this._zoomButton()}</div>`;
     const night = this._night();
     const [a, b] = skyOf(night);

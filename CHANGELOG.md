@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **A limit per load** (`limit`): a bar shows what the load draws against it, and whether it keeps to it while it is limited, for the dimming a grid operator asks for (§ 14a EnWG in Germany) or any appliance held under a power (#9)
+- **Grid** (`layout: grid`): the loads side by side, on two columns
+- `show_order: false` hides the numbers of the loads, when they are not shed one after the other
+- **Header**: a battery and an air conditioning have a room of their own, found from the name of the load or set with `kind`
+- The `grid_dimming` rule of House Rules, from its next version, is shown like a load shedding one
+
 ## 1.0.4 - 2026-12-30
 
 ### Fixes

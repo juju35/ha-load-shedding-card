@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // The timeline: what each load went through over the last hours, and the estimate of what comes
 // ---------------------------------------------------------------------------
-import { journalOf } from "./house-rules.js";
+import { journalOf, signalsOf } from "./house-rules.js";
 import { entityOf, NO_VALUE } from "./references.js";
 import { historyOf } from "./store.js";
 import { stateOf } from "./written-loads.js";
@@ -47,7 +47,7 @@ const joined = (list) => {
 };
 
 export const segmentsOf = (plan, load, { from, now, to }, midnight) => {
-  const past = joined(plan.rule ? journalOf(plan.rule, load, from, now, midnight) : recordedOf(load, from, now));
+  const past = joined(plan.dimming ? signalsOf(plan.rule, load, from, now) : plan.rule ? journalOf(plan.rule, load, from, now, midnight) : recordedOf(load, from, now));
   // The recorded history may lag behind the state shown now.
   const last = past.at(-1);
   if (!plan.rule && last && last.state !== load.state) {

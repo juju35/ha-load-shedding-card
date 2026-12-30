@@ -5,10 +5,10 @@ import { lang, t } from "./helpers.js";
 import { rulesOf } from "./house-rules.js";
 
 // Options on by default (left out of the YAML while on).
-export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "illustration", "zoom"];
-export const DEFAULTS = { illustration_theme: "auto", hours: 3 };
+export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration", "zoom"];
+export const DEFAULTS = { illustration_theme: "auto", layout: "list", hours: 3 };
 // The options whose name is said with a text of the card.
-const LABELS = { title: "ed_title", entity: "ed_rule", hours: "ed_hours", show_margin: "ed_margin", show_overrides: "overrides", show_timeline: "timeline" };
+const LABELS = { title: "ed_title", entity: "ed_rule", hours: "ed_hours", show_margin: "ed_margin", show_overrides: "overrides", show_timeline: "timeline", layout: "ed_layout" };
 export const LANGUAGES = [
   ["en", "English"], ["fr", "Français"], ["de", "Deutsch"], ["es", "Español"], ["sr", "Српски"], ["sr-Latn", "Srpski (latinica)"],
   ["it", "Italiano"], ["nl", "Nederlands"], ["pt", "Português (Portugal)"], ["pl", "Polski"], ["ro", "Română"], ["da", "Dansk"],
@@ -38,7 +38,7 @@ export class LoadSheddingCardEditor extends HTMLElement {
 
   _schema() {
     const tr = (k) => t(this._hass, this._config, k);
-    const toggles = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "illustration"];
+    const toggles = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration"];
     if (this.constructor.mini) toggles.push("zoom");
     return [
       { name: "title", selector: { text: {} } },
@@ -49,6 +49,10 @@ export class LoadSheddingCardEditor extends HTMLElement {
         name: "",
         schema: [
           { name: "hours", selector: { number: { min: 1, max: 24, step: 1, mode: "box", unit_of_measurement: "h" } } },
+          {
+            name: "layout",
+            selector: { select: { mode: "dropdown", options: ["list", "grid"].map((v) => ({ value: v, label: tr(`layout_${v}`) })) } },
+          },
           {
             name: "illustration_theme",
             selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((v) => ({ value: v, label: tr(`theme_${v}`) })) } },

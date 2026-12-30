@@ -32,13 +32,19 @@ const OVERRIDDEN = ["on", "true", "yes", "manual", "override", "active"];
 // What a click may open: a sensor, whose details hold no control.
 const READINGS = /^(sensor|binary_sensor)\./;
 
+// The power a load may draw while it is limited; none when it cannot be compared with what it draws (kW and kVA).
+const limitOf = (hass, x) => {
+  const [drawn, max] = [powerUnit(hass, x.power), powerUnit(hass, x.limit)];
+  return drawn && max && drawn !== max ? null : powerOf(hass, x.limit);
+};
+
 const loadOf = (hass, x, i, now) => {
   const { value, st } = readRef(hass, x.state);
   const main = x.entity || entityOf(x.state) || entityOf(x.power);
   const name = x.name || hass.states?.[main]?.attributes?.friendly_name || main || String(i + 1);
   const state = stateOf(value, x.states);
   const priority = x.priority === undefined ? i + 1 : num(readRef(hass, x.priority).value);
-  const load = { id: `${i}-${main ?? name}`, name, kind: kindOf(x.kind, name, x.entity || main), priority, power: powerOf(hass, x.power), info: [x.power, x.state].map(entityOf).find((id) => READINGS.test(id)) ?? null, state, ref: x.state, states: x.states };
+  const load = { id: `${i}-${main ?? name}`, name, kind: kindOf(x.kind, name, x.entity || main), priority, power: powerOf(hass, x.power), limit: limitOf(hass, x), info: [x.power, x.state].map(entityOf).find((id) => READINGS.test(id)) ?? null, state, ref: x.state, states: x.states };
   if (x.override !== undefined && OVERRIDDEN.includes(word(readRef(hass, x.override).value))) {
     const until = timeAt(hass, x.override_until, now);
     load.override = { key: "o_manual", until: until > now ? until : null };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { WRITTEN } from "../scripts/screenshots/list.mjs";
+import { LIMITS, WRITTEN } from "../scripts/screenshots/list.mjs";
 import { mockHass, NOW } from "../scripts/screenshots/mock.mjs";
 import { load } from "./load.mjs";
 import { source } from "./source.mjs";
@@ -369,7 +369,7 @@ test("the scene: every appliance in every state, by day and by night, from no lo
 });
 
 test("the picture of a load, from its name in several languages or its entity", () => {
-  const kinds = { "Borne de recharge": "ev", Wallbox: "ev", "Chauffe-eau": "water_heater", Warmwasser: "water_heater", "Pompe à chaleur": "heat_pump", "Sèche-linge": "dryer", "Lave-vaisselle": "dishwasher", "Lave-linge": "washer", Four: "oven", "Pompe de piscine": "pool", Radiateur: "radiator", Whatever: "plug", "Card reader": "plug" };
+  const kinds = { Climatisation: "air_conditioner", Klimaanlage: "air_conditioner", "Air conditioning": "air_conditioner", "Home battery": "battery", Stromspeicher: "battery", Batterie: "battery", "Borne de recharge": "ev", Wallbox: "ev", "Chauffe-eau": "water_heater", Warmwasser: "water_heater", "Pompe à chaleur": "heat_pump", "Sèche-linge": "dryer", "Lave-vaisselle": "dishwasher", "Lave-linge": "washer", Four: "oven", "Pompe de piscine": "pool", Radiateur: "radiator", Whatever: "plug", "Card reader": "plug" };
   for (const [name, kind] of Object.entries(kinds)) assert.equal(mc.kindOf(undefined, name, "switch.x"), kind, name);
   assert.equal(mc.kindOf(undefined, "Office", "climate.office"), "heat_pump");
   assert.equal(mc.kindOf("oven", "Office", "climate.office"), "oven");
@@ -445,4 +445,72 @@ test("a state that is unknown to the card, its entity there, is not held", () =>
   hass.states["sensor.wallbox_status"] = { ...hass.states["sensor.wallbox_status"], state: "something else" };
   render(el);
   assert.equal(el._plan.loads[0].state, "unknown");
+});
+
+test("a load with its own limit: within, above, not in effect", () => {
+  const el = card(mc.LoadSheddingCard, LIMITS);
+  const html = text(render(el));
+  assert.match(html, /2 of 3 within the limit/);
+  assert.match(html, /Heat pump 3\.6 kW · since 18:38/);
+  assert.match(html, /Above the limit 5\.2 kW \/ 4\.2 kW/);
+  assert.match(html, /Not in effect 900 W \/ 4\.2 kW/);
+  assert.doesNotMatch(html, /First shed at the top/);
+  const grid = text(render(card(mc.LoadSheddingCard, { ...LIMITS, layout: "grid" })));
+  assert.match(grid, /Heat pump Limited Within the limit 3\.6 kW \/ 4\.8 kW since 18:38/);
+  assert.doesNotMatch(grid, /Reason/);
+});
+
+test("a limit is only compared with a power of its own unit, and one that is known", () => {
+  const hass = mockHass();
+  const loads = (limit, extra = {}) => ({ ...LIMITS, loads: [{ ...LIMITS.loads[0], limit, ...extra }] });
+  hass.states["sensor.kva"] = { state: "4.2", attributes: { unit_of_measurement: "kVA" } };
+  hass.states["sensor.kw"] = { state: "4.2", attributes: { unit_of_measurement: "kW" } };
+  hass.states["sensor.amps"] = { state: "16", attributes: { unit_of_measurement: "A" } };
+  const bar = (config) => /class="own/.test(render(card(mc.LoadSheddingCard, config, hass)));
+  assert.equal(bar(loads("sensor.kw")), true);
+  assert.equal(bar(loads("sensor.kva")), false);
+  assert.equal(bar(loads("sensor.amps")), false);
+  assert.equal(bar(loads(4200, { power: "sensor.gone" })), false);
+  assert.match(text(render(card(mc.LoadSheddingCard, loads(4200, { power: "sensor.gone" }), hass))), /Power unknown/);
+});
+
+const DIMMING = "sensor.grid_dimming_state";
+const dimming = (state = "active", more = {}) => {
+  const hass = mockHass();
+  delete hass.states[RULE];
+  hass.states[DIMMING] = {
+    state,
+    attributes: {
+      rule_type: "grid_dimming", signals_from: (NOW - 24 * 60 * MIN) / 1000,
+      groups: [
+        { name: "Heat pump", command: "switch.heat_pump_dimming", signal: true, since: (NOW - 34 * MIN) / 1000, power: 3600, limit: 4800, power_entity: "sensor.grid_power_heat_pump", ends: (NOW + 86 * MIN) / 1000 },
+        { name: "Wallbox", signal: false, power: 0, limit: 4200 },
+        { name: "Battery", signal: null, power: null, limit: 4200 },
+      ],
+      signals: [{ name: "Heat pump", start: (NOW - 34 * MIN) / 1000, end: null }, { name: "Heat pump", start: (NOW - 100 * MIN) / 1000, end: (NOW - 80 * MIN) / 1000 }],
+      ...more,
+    },
+  };
+  return hass;
+};
+
+test("a House Rules rule that dims on the signal of the grid operator", () => {
+  const hass = dimming();
+  const el = card(mc.LoadSheddingCard, {}, hass);
+  const html = text(render(el));
+  assert.match(html, /Grid dimming/);
+  assert.match(html, /Heat pump 3\.6 kW · since 18:38 Limited Within the limit 3\.6 kW \/ 4\.8 kW Reason Grid operator signal Delay 1 hr 26 min/);
+  assert.deepEqual(plain(el._plan.loads.map((l) => [l.kind, l.state])), [["heat_pump", "limited"], ["ev", "normal"], ["battery", "unknown"]]);
+  const w = mc.windowOf(NOW, 3);
+  const mins = (id) => plain(mc.segmentsOf(el._plan, el._plan.loads[id], w, 0)).filter((s) => !s.estimate).map((s) => [s.state, Math.round((s.to - s.from) / MIN)]);
+  assert.deepEqual(mins(0), [["normal", 35], ["limited", 20], ["normal", 46], ["limited", 34]]);
+  assert.deepEqual(mins(1), [["normal", 135]]);
+  assert.match(text(render(card(mc.LoadSheddingCard, {}, dimming("snoozed", { snoozed_until: new Date(NOW + 30 * MIN).toISOString() })))), /Rule paused/);
+});
+
+test("a load shedding rule comes before one that dims", () => {
+  const hass = dimming();
+  hass.states[RULE] = mockHass().states[RULE];
+  assert.equal(mc.findRule(hass, {}), RULE);
+  assert.equal(mc.findRule(hass, { entity: DIMMING }), DIMMING);
 });

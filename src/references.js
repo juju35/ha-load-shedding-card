@@ -92,17 +92,19 @@ export const delayOf = (hass, ref, now) => {
 };
 
 // What a load is, from its option, else from the words of its name and entity: the picture of its room.
-export const KINDS = ["ev", "water_heater", "heat_pump", "radiator", "dryer", "washer", "dishwasher", "oven", "pool", "plug"];
+export const KINDS = ["ev", "water_heater", "heat_pump", "air_conditioner", "battery", "radiator", "dryer", "washer", "dishwasher", "oven", "pool", "plug"];
 const WORDS = [
   ["ev", /\bev\b|wallbox|charger|charging|borne|recharge|voiture|\bcar\b|\bauto\b|ladestation|laadpaal|elbil|зарядн/],
   ["water_heater", /water.?heater|chauffe.?eau|cumulus|ballon|boiler|warmwasser|termo|scaldabagno|бойлер|vattenvärm|varmtvand/],
+  ["battery", /batter|\bakku|\baccu\b|stromspeicher|heimspeicher|batería|bateria|батаре|батери|акумул|аккумул|μπαταρ|akumul|akumulator/],
   ["pool", /pool|piscine|piscina|basen|bazén|zwembad|бассейн/],
   ["dryer", /dryer|s[eè]che.?linge|trockner|secadora|asciugatrice|droger|suszark|tørretumbler|torktumlare|сушил/],
   ["dishwasher", /dish.?washer|lave.?vaisselle|sp[uü]lmaschine|geschirr|lavavajillas|lavastoviglie|vaatwasser|zmywark|посудомо/],
   ["washer", /washing|washer|lave.?linge|waschmaschine|lavadora|lavatrice|wasmachine|pralk|стирал/],
   ["oven", /\boven\b|\bfour\b|hob|cook|plaque|backofen|\bherd\b|horno|forno|piekarnik|духов/],
   ["radiator", /radiator|radiateur|convect|heizk[oö]rper|radiador|kaloryfer|towel|радиатор/],
-  ["heat_pump", /heat.?pump|pompe.?[aà].?chaleur|\bpac\b|w[aä]rmepumpe|climate|clim\b|air.?con|\bhvac\b|bomba.de.calor|pompa.di.calore|warmtepomp|värmepump/],
+  ["air_conditioner", /air.?con|\bclim\b|climatis|klimaanlage|klimaanl[aæ]g|klimaanl[aä]gg|\bairco\b|aire.acond|ar.condic|condizionator|klimatyz|klimatiz|кондиц|κλιματισ|légkond|aer.condi/],
+  ["heat_pump", /heat.?pump|pompe.?[aà].?chaleur|\bpac\b|w[aä]rmepumpe|climate|\bhvac\b|bomba.de.calor|pompa.di.calore|warmtepomp|värmepump/],
 ];
 export const kindOf = (kind, name, entity) => {
   if (KINDS.includes(kind)) return kind;
