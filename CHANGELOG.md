@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 - 2026-12-30
 
 ### Fixes
 - The page no longer jumps when House Rules or another coordinator reloads, or when Home Assistant restarts: what the card showed stays for 30 seconds at most, instead of a card that empties and comes back
