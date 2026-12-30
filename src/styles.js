@@ -106,6 +106,9 @@ export const CARD_STYLE = `
   .facts { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 3px 10px; font-size: 12px; line-height: 16px; }
   .facts > :nth-child(odd), .facts .none { color: var(--ls-muted); }
   .facts > * { overflow-wrap: anywhere; } .facts em { font-style: italic; }
+  .own { display: block; } .own .now { font-weight: 600; } .own .gauge { display: block; height: 8px; margin: 3px 0 2px; } .own .gauge > b { min-width: 8px; } .own .gauge > i { height: 14px; }
+  .cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cells .sm:empty::before { content: "\\a0"; }
+  @container (max-width: 399px) { .cells { grid-template-columns: minmax(0, 1fr); } }
   .manual { align-items: center; gap: 10px; background: none; border: 1px solid color-mix(in srgb, var(--ls-text) 18%, transparent); }
   .manual .icon { color: var(--ls-manual); }
   .fold { padding: 0 2px; }

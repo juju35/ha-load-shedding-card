@@ -56,6 +56,11 @@ export const mockHass = ({ dark = false, state = "shed" } = {}) => {
   add("input_boolean.dryer_override", "on", {}, 40);
   add("input_datetime.dryer_override_until", "2026-01-20 21:00:00", { has_date: true, has_time: true, timestamp: (NOW + 108 * MIN) / 1000 });
   add("sensor.pool_status", "unavailable");
+  // Four groups with a limit of their own, three of them called by the grid operator.
+  for (const [key, signal, power, min] of [["heat_pump", "on", 3600, 34], ["wallbox", "on", 4100, 34], ["battery", "on", 5200, 1], ["ac", "off", 900, 400]]) {
+    add(`binary_sensor.grid_signal_${key}`, signal, {}, min);
+    add(`sensor.grid_power_${key}`, power, { unit_of_measurement: "W", device_class: "power" });
+  }
   const row = (min, s) => ({ s, lu: ts(min) });
   const rows = {
     "sensor.wallbox_status": [row(300, "normal"), row(25, "suspended")],

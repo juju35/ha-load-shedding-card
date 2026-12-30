@@ -175,6 +175,20 @@ export const ROOMS = {
     draw: (_s, w, n, on) =>
       `${tiles(37, 3)}${ceilingLamp(4.5, on, n)}${lsLine("M14 30V39M14 34H9V39", "#c9774b", 1.6)}${lsLine("M23 30V39M23 35H29V39", "#4f8fd0", 1.6)}${lsDisc(14, 34, 1.3, "#d64545")}${lsDisc(23, 35, 1.3, "#2f6fc0")}${casing(8, 5, 21, 26, 6)}${lsLine("M8.5 11H28.5M8.5 25.5H28.5", EDGE, 0.5)}${lsDisc(18.5, 18, 4, "#fff", `stroke="${DARK}" stroke-width=".8"`)}<path d="M15.7 20a3.3 3.3 0 1 1 5.6 0" fill="none" stroke="${on ? "#e8792b" : "#9aa5b4"}" stroke-width="1"/>${lsLine(on ? "M18.5 18L20.5 16" : "M18.5 18L16.5 17", "#d64545", 0.8)}${lsRect(15.5, 27, 6, 2.2, DARK, 0.4)}${lsDisc(17, 28.1, 0.6, w)}${lsRect(31, 20, 4, 9, "#fff", 0.5)}${lsLine("M32 22H34M32 24H34", EDGE, 0.5)}${floorOf(37, "#a9c4cd", "#84a3ae")}`,
   },
+  battery: {
+    w: 50,
+    drop: [9, 13],
+    wall: ["#e3e9e4", "#93a49b"],
+    draw: (s, w, n, on) =>
+      `${Array.from({ length: 4 }, (_, i) => lsLine(`M0 ${8 + i * 8}H50`, "#c5d0c8", 0.5)).join("")}${ceilingLamp(38, on, n)}${casing(3, 13, 12, 13, 1.5)}${lsRect(5, 15, 8, 4, DARK, 0.6)}${lsLine("M6.5 17H11.5", on ? "#8fe3ae" : "#5a6675", 0.9)}${lsDisc(9, 22.5, 1.3, w)}${lsLine("M9 26V32H20", "#1d2530", 1.6)}${casing(20, 8, 22, 31, 2.5)}${lsLine("M20.5 18H41.5M20.5 28H41.5", EDGE, 0.5)}${[31.5, 25, 18.5, 12].map((y, i) => lsRect(24, y, 11, 4, i < (s === "normal" ? 3 : 2) ? "#3fae6b" : "#d5dce3", 0.8)).join("")}${lsPath("M38.6 10.5L36.6 14H38.2L37.6 16.8L40 13H38.3Z", w)}${floorOf(50, "#aab2bc", "#8b949f")}`,
+  },
+  air_conditioner: {
+    w: 60,
+    drop: [22, 4],
+    wall: ["#dbeaf5", "#8ea9c4"],
+    draw: (s, _w, n, on) =>
+      `${wallpaper(60, "#c3dbec")}${skirting(60)}${lsRect(7, 3.5, 31, 9, CASE, 2.5, `stroke="${EDGE}" stroke-width=".8"`)}${lsRect(9, 9.2, 27, 1.8, DARK, 0.8)}${lsLine("M10 5.5H35", SHADE, 0.6)}${lsRect(30, 5, 5.5, 2.8, DARK, 0.4)}${lsLine("M31.5 6.4H33.9", on ? "#7cc7f5" : "#5a6675", 0.8)}${(s === "normal" ? [13, 22.5, 32] : s === "limited" ? [22.5] : []).map((x) => lsLine(`M${x} 14q-2 1.8 0 3.6t0 3.6`, "#3b9be0", 1.1)).join("")}${floorOf(60, "#b98d62", "#8f6840")}${windowOn(42, 6, n, "#7fa9d6")}${lsRect(4, 30, 34, 7, "#f4f6f8", 1.5)}${lsRect(4, 24, 3, 15, WOOD_DARK, 0.6)}${lsRect(8, 27.5, 9, 4, "#fff", 1.5, 'stroke="#cdd5dd" stroke-width=".5"')}${lsPath("M17 29.5H38V37H17Z", "#5b8fc0")}${lsLine("M17 32H38", "#4a7bab", 0.6)}${lsLine("M6 37V39.5M36 37V39.5", WOOD_DARK, 1.4)}${plantAt(51, 40, 0.8)}`,
+  },
   heat_pump: {
     w: 75,
     drop: [30, 4],

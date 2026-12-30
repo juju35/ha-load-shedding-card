@@ -4,19 +4,22 @@
 import { num } from "./helpers.js";
 import { kindOf, powerOf, timeOf } from "./references.js";
 
-// The state sensors of the load shedding rules.
+// The state sensors of the rules the cards show: load shedding, and the dimming the grid operator asks for.
 export const rulesOf = (hass) => Object.keys(hass.states || {}).filter((id) => id.startsWith("sensor.") && isRule(hass.states[id]));
 
-const isRule = (st) => st?.attributes?.rule_type === "load_shedding" && Array.isArray(st.attributes.loads) && st.attributes.loads.length > 0;
+const listed = (list) => Array.isArray(list) && list.length > 0;
+const isShedding = (st) => st?.attributes?.rule_type === "load_shedding" && listed(st.attributes.loads);
+const isDimming = (st) => st?.attributes?.rule_type === "grid_dimming" && listed(st.attributes.groups);
+const isRule = (st) => isShedding(st) || isDimming(st);
 
-// The rule's sensor: the one of the options, else the first one found (a rule that watches a limit first).
+// The rule's sensor: the one of the options, else the first one found (a load shedding rule that watches a limit first).
 export const findRule = (hass, config, before = null) => {
   if (config.entity) return config.entity;
   // The one found before stays, unavailable included, rather than another rule in its place; the states are not searched
   // again on each of their changes.
   if (before && hass.states?.[before]) return before;
   const rules = rulesOf(hass);
-  return rules.find((id) => hass.states[id].attributes.max_power) ?? rules[0] ?? null;
+  return rules.find((id) => hass.states[id].attributes.max_power) ?? rules.find((id) => isShedding(hass.states[id])) ?? rules[0] ?? null;
 };
 
 // The sensors of each device, listed once per registry: Home Assistant gives a new object when it changes.
@@ -48,9 +51,35 @@ const reasonOf = (a, entity) => {
   return event && max !== null && num(event.house) !== null && event.house > max ? { over: max, measured: event.house } : null;
 };
 
+// The rule paused, off or in dry run, said among the overrides.
+const pausesOf = (st, now) => {
+  const a = st.attributes;
+  const until = timeOf(st.state === "backoff" ? a.backoff_until : a.snoozed_until);
+  const out = a.dry_run === true ? [{ key: "o_dry" }] : [];
+  if (st.state === "disabled") out.push({ key: "o_off" });
+  else if (["snoozed", "backoff"].includes(st.state) || a.blocked_by === "master") out.push({ key: "o_paused", until: until > now ? until : null });
+  return out;
+};
+
+// A rule that dims groups of appliances on the signal of the grid operator: each with its own signal, power and limit.
+const dimmingOf = (id, st, now) => {
+  const a = st.attributes;
+  const loads = a.groups.map((g, i) => {
+    // Given back before the end of the signal (cancelled, or its longest time reached): no limit holds it any more.
+    if (g.state === "released") g = { ...g, signal: false };
+    const signal = g.signal === null || g.signal === undefined ? null : g.signal === true;
+    const load = { id: `${i}-${g.name}`, name: g.name, kind: kindOf(g.kind, g.name, g.command), priority: null, power: num(g.power), limit: num(g.limit), info: g.power_entity ?? id, state: signal === null ? "unknown" : signal ? "limited" : "normal" };
+    if (!signal) return load;
+    const ends = timeOf(g.ends);
+    return { ...load, since: timeOf(g.since), delay: ends > now ? ends - now : null };
+  });
+  return { id, known: true, dimming: true, loads, overrides: pausesOf(st, now), power: null, limit: null, restore: null, unit: "W", updated: timeOf(st.last_updated), rule: a };
+};
+
 export const ruleOf = (hass, id, now) => {
   const st = hass.states?.[id];
   if (!st || st.state === "unavailable" || !isRule(st)) return { id, known: false, loads: [], overrides: [] };
+  if (isDimming(st)) return dimmingOf(id, st, now);
   const a = st.attributes;
   const power = num(a.power);
   const restore = num(a.restore_below);
@@ -70,11 +99,7 @@ export const ruleOf = (hass, id, now) => {
     const resume = a.forced === true ? { key: "end_period" } : restore !== null ? { under: restore } : null;
     return { ...load, state: next ? "waiting" : "shed", met: next, since, reason: reasonOf(a, entity), resume };
   });
-  const overrides = loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override }));
-  const until = timeOf(st.state === "backoff" ? a.backoff_until : a.snoozed_until);
-  if (st.state === "disabled") overrides.unshift({ key: "o_off" });
-  else if (["snoozed", "backoff"].includes(st.state) || a.blocked_by === "master") overrides.unshift({ key: "o_paused", until: until > now ? until : null });
-  if (a.dry_run === true) overrides.unshift({ key: "o_dry" });
+  const overrides = [...pausesOf(st, now), ...loads.filter((l) => l.override).map((l) => ({ name: l.name, ...l.override }))];
   return { id, known: true, loads, overrides, power, limit: num(a.max_power), restore, unit: a.unit === "VA" ? "VA" : "W", updated: timeOf(st.last_updated), rule: a };
 };
 
@@ -105,5 +130,22 @@ export const journalOf = (a, load, from, now, midnight) => {
     state = isShed(e) ? "shed" : "normal";
   }
   if (now > at) out.push({ from: at, to: now, state });
+  return out;
+};
+
+// What a group went through since `from`, from the signals the dimming rule lists: [{ name, start, end }], `end` null
+// while it lasts. Nothing is known before `signals_from`.
+export const signalsOf = (a, load, from, now) => {
+  const start = Math.max(from, timeOf(a.signals_from) ?? now);
+  const out = start > from ? [{ from, to: start, state: "unknown" }] : [];
+  let at = start;
+  for (const s of (a.signals || []).filter((x) => x.name === load.name).sort((x, y) => x.start - y.start)) {
+    const [begin, end] = [Math.max(at, timeOf(s.start)), Math.min(now, timeOf(s.end) ?? now)];
+    if (end <= begin) continue;
+    if (begin > at) out.push({ from: at, to: begin, state: "normal" });
+    out.push({ from: begin, to: end, state: "limited" });
+    at = end;
+  }
+  if (now > at) out.push({ from: at, to: now, state: "normal" });
   return out;
 };

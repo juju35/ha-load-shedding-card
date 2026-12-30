@@ -47,6 +47,8 @@ They work on top of the load shedding rules of [House Rules](https://github.com/
 - **An estimate is said as one**: « around 19:25, not guaranteed »
 - **Unknown is not zero**: `0 W` is a measure; a value that is missing says « Power unknown », and a load without data is outlined in dashes
 - **The margin** before the limit, with a mark at the power the loads resume under
+- **A limit per load**: a bar shows what the load draws against its own limit, and whether it keeps to it while it is limited. Made for the dimming a grid operator asks for (§ 14a EnWG in Germany), or for any appliance held under a power
+- **A list or a grid**: `layout: grid` puts the loads side by side
 - **Manual overrides** in effect, with their end when it is known
 - **Decision timeline**, folded: what each load went through over the last hours, hatched where nothing is known and for what is only estimated
 - The header follows the loads: the room of a load that is shed goes dark and its cable is cut, a limited one is dimmed. It shows the four that matter most
@@ -62,6 +64,7 @@ They work on top of the load shedding rules of [House Rules](https://github.com/
 | Integration | What the cards show |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="" width="16"> [House Rules](https://github.com/juju35/ha-house-rules) | Its `load_shedding` rule, found by itself: the loads and their order, those shed and since when, the reason, the power they resume under, the loads kept on by hand, the rule paused, off or in dry run, and the day's journal |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="" width="16"> [House Rules](https://github.com/juju35/ha-house-rules) | Its `grid_dimming` rule, when there is no `load_shedding` one or when it is picked: each group with the signal of the grid operator, its power, its limit and since when |
 | Any coordinator | The loads listed in `loads`, from the entities that give their state, reason, delay… |
 
 ## Prerequisites
@@ -155,16 +158,43 @@ loads:
 
 Wherever a value is expected, write an entity (`sensor.x`), one of its attributes (`sensor.x.reason`) or the value itself.
 
+### A limit per load
+
+Give a load its `limit`, and `state` the signal that puts it in effect. The bar turns red while the load is limited and draws more. The numbers mean nothing when the loads are not shed one after the other: `show_order: false` hides them.
+
+```yaml
+type: custom:load-shedding-card
+title: Grid dimming
+layout: grid
+show_order: false
+loads:
+  - name: Heat pump
+    state: binary_sensor.heat_pump_signal
+    states: {limited: "on", normal: "off"}
+    power: sensor.heat_pump_power
+    limit: 4800
+  - name: Wallbox
+    state: binary_sensor.wallbox_signal
+    states: {limited: "on", normal: "off"}
+    power: sensor.wallbox_power
+    limit: 4200
+```
+
+The card only shows whether the limit is kept: it neither dims the loads nor keeps a proof of it.
+
+### Keys of a load
+
 | Key of a load | Description |
 |---|---|
 | `state` | What the coordinator says of the load. Understood as they are: `normal`, `ok`, `allowed`, `running`; `limited`, `throttled`, `reduced`; `shed`, `suspended`, `paused`; `waiting`, `pending`, `resuming`. Any other word is unknown until `states` explains it |
 | `states` | Your coordinator's words, one or a list for each of `normal`, `limited`, `shed` and `waiting` |
 | `name` | Its name; the entity's by default |
-| `kind` | Its picture: `ev`, `water_heater`, `heat_pump`, `radiator`, `dryer`, `washer`, `dishwasher`, `oven`, `pool` or `plug`; found from the name by default |
+| `kind` | Its picture: `ev`, `water_heater`, `heat_pump`, `air_conditioner`, `battery`, `radiator`, `dryer`, `washer`, `dishwasher`, `oven`, `pool` or `plug`; found from the name by default |
 | `entity` | The load itself, for its name and picture |
 | `priority` | Its place, when it is not the one in the list; shown « ? » when its entity gives none |
 | `power` | The power it draws (W, kW, VA or kVA); a current in A is not a power and says « Power unknown » |
 | `cap` | What it is limited to: a power, or a value in the unit of its entity (`6 A`, `50 %`) |
+| `limit` | The power it must stay under while it is limited: a number in the unit of its `power`, or an entity. In W with a `power` in VA, or the other way round, the bar is left out |
 | `reason` | Why it is limited, shed or waiting |
 | `resume` | What it waits for to resume |
 | `delay` | How long is left at least: minutes, a duration sensor, or the time it ends |
@@ -183,6 +213,8 @@ show_subtitle: true
 show_margin: true
 show_overrides: true
 show_timeline: true
+layout: list
+show_order: true
 hours: 3
 illustration: true
 illustration_theme: auto
@@ -204,6 +236,8 @@ language: en
 | `show_margin` | both | `true` | The margin before the limit |
 | `show_overrides` | both | `true` | The manual overrides in effect |
 | `show_timeline` | both | `true` | The decision timeline |
+| `layout` | both | `list` | `list`, or `grid`: the loads side by side, on two columns (one on a narrow card), without the reason and the resume condition |
+| `show_order` | both | `true` | The numbers of the loads, in the order they are shed |
 | `hours` | both | `3` | Hours in the timeline, a quarter of them after now (24 at most) |
 | `illustration` | both | `true` | The illustrated header; `false` for a classic header with a round icon |
 | `illustration_theme` | both | `auto` | `auto` (night with a dark theme, day with a light theme), `day` or `night` |
@@ -253,6 +287,18 @@ Nothing shed:
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-normal.png" alt="load shedding card, nothing shed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-normal-dark.png" alt="load shedding card, nothing shed, dark theme" width="400"> |
+
+Loads with their own limit:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-limits.png" alt="loads with their own limit" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-limits-dark.png" alt="loads with their own limit, dark theme" width="400"> |
+
+The same in a grid (`layout: grid`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-limits-grid.png" alt="loads with their own limit, in a grid" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-limits-grid-dark.png" alt="loads with their own limit, in a grid, dark theme" width="400"> |
 
 Classic header (`illustration: false`):
 

@@ -23,6 +23,14 @@ export const WRITTEN = {
   ],
 };
 
+// Loads with a limit of their own, on the signal of the grid operator.
+const group = (name, key, limit = 4200) => ({ name, state: `binary_sensor.grid_signal_${key}`, states: { limited: "on", normal: "off" }, power: `sensor.grid_power_${key}`, limit, reason: "Grid operator signal" });
+export const LIMITS = {
+  title: "Grid dimming",
+  show_order: false,
+  loads: [group("Heat pump", "heat_pump", 4800), group("Wallbox", "wallbox"), group("Battery", "battery"), group("Air conditioning", "ac")],
+};
+
 const card = (file, extra = {}) => pair(file, { tag: "load-shedding-card", config: {}, ...extra });
 const mini = (file, extra = {}) => pair(file, { tag: "load-shedding-mini-card", config: {}, width: MINI, ...extra });
 const FOLD = ['[data-action="fold"]'];
@@ -35,6 +43,9 @@ export const SHOTS = [
   ...card("card-normal", { hass: { state: "normal" } }),
   // Without the illustration.
   ...card("card-classic", { config: { illustration: false } }),
+  // Loads with their own limit, in a list and in a grid.
+  ...card("card-limits", { config: LIMITS }),
+  ...card("card-limits-grid", { config: { ...LIMITS, layout: "grid", show_timeline: false } }),
   // The mini card in each state.
   ...mini("mini-card", { config: WRITTEN }),
   ...mini("mini-card-normal", { hass: { state: "normal" } }),

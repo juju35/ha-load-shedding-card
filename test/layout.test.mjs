@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { WRITTEN } from "../scripts/screenshots/list.mjs";
+import { LIMITS, WRITTEN } from "../scripts/screenshots/list.mjs";
 import { NOW } from "../scripts/screenshots/mock.mjs";
 import { source } from "./source.mjs";
 
@@ -103,6 +103,7 @@ test("nothing leaves the card, nothing overlaps in the header, the names are who
   const fold = ['[data-action="fold"]'];
   const cases = [
     ...matrix([{ type: full, config: {} }, { type: full, config: WRITTEN, clicks: fold }, { type: full, config: { illustration: false } }], [208, 245, 300, 340, 380, 412, 560, 1100]),
+    ...matrix([{ type: full, config: LIMITS }, { type: full, config: { ...LIMITS, layout: "grid" } }], [208, 300, 399, 400, 480]),
     ...matrix([{ type: full, config: {}, hass: { state: "forced" }, clicks: fold }], [208, 320, 480]),
     ...matrix([{ type: mini, config: WRITTEN }, { type: mini, config: { illustration: false } }], [156, 208, 262, 300, 340, 400, 560]),
     ...matrix([{ type: mini, config: {}, clicks: ['[data-action="zoom"]'] }], [208, 300, 480]),
