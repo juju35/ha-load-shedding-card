@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-30
 
 ### Features
 - **A limit per load** (`limit`): a bar shows what the load draws against it, and whether it keeps to it while it is limited, for the dimming a grid operator asks for (§ 14a EnWG in Germany) or any appliance held under a power (#9)
