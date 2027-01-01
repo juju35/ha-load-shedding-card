@@ -5,7 +5,7 @@ import { lang, t } from "./helpers.js";
 import { rulesOf } from "./house-rules.js";
 
 // Options on by default (left out of the YAML while on).
-export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration", "zoom"];
+export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration", "animations", "zoom"];
 export const DEFAULTS = { illustration_theme: "auto", layout: "list", hours: 3 };
 // The options whose name is said with a text of the card.
 const LABELS = { title: "ed_title", entity: "ed_rule", hours: "ed_hours", show_margin: "ed_margin", show_overrides: "overrides", show_timeline: "timeline", layout: "ed_layout" };
@@ -38,7 +38,7 @@ export class LoadSheddingCardEditor extends HTMLElement {
 
   _schema() {
     const tr = (k) => t(this._hass, this._config, k);
-    const toggles = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration"];
+    const toggles = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration", "animations"];
     if (this.constructor.mini) toggles.push("zoom");
     return [
       { name: "title", selector: { text: {} } },
