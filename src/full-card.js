@@ -5,7 +5,7 @@ import { IllustratedCard } from "./base-card.js";
 import { ICONS } from "./core.js";
 import { esc, svgIcon } from "./helpers.js";
 import { devicePower, findRule, ruleOf } from "./house-rules.js";
-import { entityOf, midnightOf } from "./references.js";
+import { ageOf, entityOf, midnightOf, readAt } from "./references.js";
 import { ensureHistory, store } from "./store.js";
 import { segmentsOf, windowOf } from "./timeline.js";
 import { entitiesOf, overridesOf, STATES, writtenOf } from "./written-loads.js";
@@ -44,6 +44,7 @@ export class LoadSheddingCard extends IllustratedCard {
       const loads = (h.states?.[rule]?.attributes?.rule_type === "load_shedding" && h.states[rule].attributes.loads) || [];
       ids = [rule, ...loads.flatMap((id) => [id, devicePower(h, id)])];
     }
+    ids.push(entityOf(this._config.power_updated));
     return [h.language, h.locale, h.themes?.darkMode, h.entities, store.rev, Math.floor(this._now() / 60000), ids.join(), ...ids.map((id) => h.states?.[id])];
   }
 
@@ -54,7 +55,17 @@ export class LoadSheddingCard extends IllustratedCard {
       this._rule = findRule(this._hass, this._config, this._rule) ?? this._rule ?? null;
       if (this._rule) plan = ruleOf(this._hass, this._rule, this._now());
     }
-    this._plan = this._held(plan);
+    this._plan = this._dated(this._held(plan));
+  }
+
+  // The plan without a power received too long ago (`power_max_age`): it says nothing of the margin left now, and stays
+  // as the last reading. What the coordinator decides is its own.
+  _dated(plan) {
+    const age = ageOf(this._config.power_max_age);
+    if (age === null || !plan?.known || plan.power === null || plan.power === undefined || plan.dimming) return plan;
+    const at = readAt(this._hass, this._config.power_updated || (this._written() ? this._config.power : plan.id), this._now());
+    const old = at === null ? !!this._config.power_updated : this._now() - at > age;
+    return old ? { ...plan, power: null, last: { power: plan.power, at } } : plan;
   }
 
   // The plan to show: while the coordinator reloads, or Home Assistant restarts, its entities are away for a few
@@ -144,6 +155,7 @@ export class LoadSheddingCard extends IllustratedCard {
       const text = this._limitsText();
       if (text) return text;
     }
+    if ((power === null || power === undefined) && this._plan.last && limit > 0) return `— / ${this._power(limit, limitUnit)}`;
     if (power === null || power === undefined) return this._t("power_unknown");
     if (!(limit > 0)) return this._power(power, unit);
     if (limitUnit !== unit) return `${this._power(power, unit)} / ${this._power(limit, limitUnit)}`;
@@ -184,6 +196,7 @@ export class LoadSheddingCard extends IllustratedCard {
   _margin() {
     const { power, limit, restore, unit, limitUnit = unit, restoreUnit = limitUnit, known, rule } = this._plan;
     if (this._config.show_margin === false || !known || (!limit && (rule || this._config.limit === undefined))) return "";
+    if (this._plan.last) return this._lastReading();
     if (!limit || power === null || limitUnit !== unit) return `<div class="line"><span class="sm">${esc(this._t("margin_unknown"))}</span></div>`;
     const left = limit - power;
     const level = left < 0 ? "shed" : left < limit * SHORT ? "limited" : "normal";
@@ -191,6 +204,17 @@ export class LoadSheddingCard extends IllustratedCard {
     return `<div class="s-${level}" data-key="margin"><div class="line"><span><span class="big">${esc(this._power(Math.abs(left), unit))}</span> <span>${esc(this._t(left < 0 ? "over_limit" : "margin_left"))}</span></span>${
       restore ? `<span class="sm">${esc(this._t("resumes_under", { v: this._power(restore, restoreUnit) }))}</span>` : ""
     }</div><div class="gauge" role="img" aria-label="${esc(this._statsText())}"><b style="width:${pct(power)}"></b>${restore && restoreUnit === limitUnit ? `<i style="left:${pct(restore)}"></i>` : ""}</div></div>`;
+  }
+
+  // The margin is not known: the last power read, and when.
+  _lastReading() {
+    const { last, limit, restore, unit, limitUnit = unit, restoreUnit = limitUnit } = this._plan;
+    const v = this._power(last.power, unit);
+    const said = last.at === null ? this._t("last_undated", { v }) : this._t("last_reading", { v, time: this._time(last.at), d: this._duration(this._now() - last.at) });
+    const mark = restore && limit && restoreUnit === limitUnit ? `<i style="left:${Math.min(100, (restore / limit) * 100).toFixed(1)}%"></i>` : "";
+    return `<div class="s-unknown" data-key="margin"><div class="line"><span class="big">${esc(this._t("margin_unknown"))}</span>${
+      restore ? `<span class="sm">${esc(this._t("resumes_under", { v: this._power(restore, restoreUnit) }))}</span>` : ""
+    }</div>${limit ? `<div class="gauge old">${mark}</div>` : ""}<div class="line sm"><span>${esc(said)}</span></div></div>`;
   }
 
   _cap({ power, value, unit, text }) {

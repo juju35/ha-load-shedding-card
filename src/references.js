@@ -80,6 +80,21 @@ export const midnightOf = (now, timeZone) => {
   return Math.floor(now / 1000) * 1000 - (p.hour * 3600 + p.minute * 60 + p.second) * 1000;
 };
 
+// An age: a number of seconds, or "HH:MM:SS"; null when there is none (empty, zero, not an age).
+export const ageOf = (value) => {
+  const parts = String(value ?? "").trim().split(":").map(Number);
+  const s = parts.reduce((sum, n) => sum * 60 + n, 0);
+  return value !== "" && Number.isFinite(s) && s > 0 ? s * 1000 : null;
+};
+
+// When a reading was last received: the time an option gives, else the last report of its entity, the same value
+// received again included. Null when it is not known.
+export const readAt = (hass, ref, now) => {
+  const { value, st } = readRef(hass, ref);
+  if (value === null) return null;
+  return timeAt(hass, ref, now) ?? (entityOf(ref) === ref ? timeOf(st?.last_reported ?? st?.last_updated) : null);
+};
+
 const UNITS = { s: 1000, min: 60000, h: 3600000, d: 86400000 };
 
 // A delay in milliseconds: a number (minutes, or in the sensor's unit), or the time it ends at.

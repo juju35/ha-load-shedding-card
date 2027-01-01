@@ -233,6 +233,8 @@ language: en
 | `power` | both | — | **YAML only**, with `loads`. The power of the house (W, kW, VA or kVA). In W with a `limit` in VA, or the other way round, each keeps its unit and the margin says « Margin unknown »: one does not give the other |
 | `limit` | both | — | **YAML only**, with `loads`. The power not to exceed: a number in the unit of `power`, or an entity |
 | `restore_below` | both | — | **YAML only**, with `loads`. The power the loads resume under: a number in the unit of `limit`, or an entity |
+| `power_max_age` | both | — (no limit) | Seconds (or `HH:MM:SS`) past which the power of the house no longer tells the margin: « Margin unknown », with the last reading and its time. What the coordinator decides does not change. The same value received again counts as a new reading |
+| `power_updated` | both | The `power` entity, or the rule | With `power_max_age`, what tells when the power was last read: the meter itself, or an entity or attribute that holds the time (`sensor.meter.last_seen`). Set it with a House Rules rule, whose sensor also changes with its loads. While it is unknown, so is the margin |
 | `title` | both | `Load shedding` | Card title |
 | `show_title` | both | `true` | Show the title in the header; the status pill stays |
 | `show_subtitle` | both | `true` | Show the power under the title |
@@ -291,6 +293,12 @@ Nothing shed:
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-normal.png" alt="load shedding card, nothing shed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-normal-dark.png" alt="load shedding card, nothing shed, dark theme" width="400"> |
+
+The power of the house received too long ago (`power_max_age`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-old-reading.png" alt="load shedding card, margin unknown and the last reading" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-load-shedding-card/main/screenshots/card-old-reading-dark.png" alt="load shedding card, margin unknown and the last reading, dark theme" width="400"> |
 
 Loads with their own limit:
 

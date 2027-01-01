@@ -41,6 +41,8 @@ export const SHOTS = [
   // A House Rules rule: two loads shed, and nothing shed.
   ...card("card-house-rules", {}),
   ...card("card-normal", { hass: { state: "normal" } }),
+  // The power of the house received too long ago.
+  ...card("card-old-reading", { config: { ...WRITTEN, power: "sensor.old_power", power_max_age: 900, show_timeline: false } }),
   // Without the illustration.
   ...card("card-classic", { config: { illustration: false } }),
   // Loads with their own limit, in a list and in a grid.

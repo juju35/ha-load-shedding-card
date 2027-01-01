@@ -90,6 +90,7 @@ export const CARD_STYLE = `
   .big { font-size: 22px; font-weight: 700; line-height: 28px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .big + span { font-weight: 500; }
   .gauge { position: relative; height: 12px; margin: 4px 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--ls-text) 14%, transparent); }
+  .gauge.old { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ls-text) 26%, transparent) 0 5px, color-mix(in srgb, var(--ls-text) 9%, transparent) 5px 10px); }
   .gauge > b { display: block; height: 100%; min-width: 12px; border-radius: 6px; background: var(--c); }
   .gauge > i { position: absolute; top: -3px; width: 2px; height: 18px; margin-left: -1px; background: var(--ls-text); }
   .tile { box-sizing: border-box; display: flex; width: 100%; gap: 8px; padding: 10px; border-radius: 10px; background: var(--ls-tile); min-width: 0; }

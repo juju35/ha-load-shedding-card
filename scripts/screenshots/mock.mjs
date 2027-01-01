@@ -42,6 +42,8 @@ export const mockHass = ({ dark = false, state = "shed" } = {}) => {
 
   // Another coordinator: a state, a reason, a delay… for each load.
   add("sensor.house_power", 7.8, { unit_of_measurement: "kVA", device_class: "apparent_power" });
+  add("sensor.old_power", 5200, { friendly_name: "House power", unit_of_measurement: "VA", device_class: "apparent_power" });
+  states["sensor.old_power"].last_updated = iso(38);
   add("sensor.wallbox_status", "suspended", { friendly_name: "Wallbox status", reason: "Subscribed power exceeded" }, 25);
   add("sensor.wallbox_power", 0, { unit_of_measurement: "W", device_class: "power" });
   add("sensor.wallbox_resume", new Date(NOW + 13 * MIN).toISOString(), { device_class: "timestamp" });
