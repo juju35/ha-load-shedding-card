@@ -8,7 +8,7 @@ import { rulesOf } from "./house-rules.js";
 export const ON_BY_DEFAULT = ["show_title", "show_subtitle", "show_margin", "show_overrides", "show_timeline", "show_order", "illustration", "animations", "zoom"];
 export const DEFAULTS = { illustration_theme: "auto", layout: "list", hours: 3 };
 // The options whose name is said with a text of the card.
-const LABELS = { title: "ed_title", entity: "ed_rule", hours: "ed_hours", show_margin: "ed_margin", show_overrides: "overrides", show_timeline: "timeline", layout: "ed_layout" };
+const LABELS = { title: "ed_title", entity: "ed_rule", hours: "ed_hours", show_margin: "ed_margin", show_overrides: "overrides", show_timeline: "timeline", layout: "ed_layout", power_max_age: "ed_max_age", power_updated: "ed_updated" };
 export const LANGUAGES = [
   ["en", "English"], ["fr", "Français"], ["de", "Deutsch"], ["es", "Español"], ["sr", "Српски"], ["sr-Latn", "Srpski (latinica)"],
   ["it", "Italiano"], ["nl", "Nederlands"], ["pt", "Português (Portugal)"], ["pl", "Polski"], ["ro", "Română"], ["da", "Dansk"],
@@ -59,6 +59,8 @@ export class LoadSheddingCardEditor extends HTMLElement {
           },
         ],
       },
+      { name: "power_max_age", selector: { number: { min: 0, max: 86400, step: 1, mode: "box", unit_of_measurement: "s" } } },
+      { name: "power_updated", selector: { entity: {} } },
       { type: "grid", name: "", schema: toggles.map((name) => ({ name, selector: { boolean: {} } })) },
       {
         name: "language",

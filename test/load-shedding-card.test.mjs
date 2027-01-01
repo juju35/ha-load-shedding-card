@@ -540,3 +540,43 @@ test("grid dimming: a group given back before the end of the signal is no longer
   assert.match(html, /Heat pump 11 kW Normal Not in effect 11 kW \/ 4\.8 kW/);
   assert.doesNotMatch(html, /Above the limit/);
 });
+
+test("power_max_age: a power received too long ago gives no margin, and stays as the last reading (#19)", () => {
+  const iso = (min) => new Date(NOW - min * MIN).toISOString();
+  const of = (config, { min = 38, reported, seen } = {}) => {
+    const hass = mockHass({ state: "normal" });
+    hass.states["sensor.meter"] = { entity_id: "sensor.meter", state: "4", attributes: { unit_of_measurement: "kVA", seen }, last_updated: iso(min), ...(reported === undefined ? {} : { last_reported: iso(reported) }) };
+    const el = card(mc.LoadSheddingCard, { power: "sensor.meter", limit: 9000, restore_below: 7500, loads: [{ name: "Wallbox", state: "normal" }], ...config }, hass);
+    return { out: text(render(el)), html: render(el), el };
+  };
+  const old = of({ power_max_age: 900 });
+  assert.match(old.out, /Margin unknown resumes under 7\.5 k/);
+  assert.match(old.out, /Last reading: 4 kVA at 18:34, 38 min ago/);
+  assert.equal(old.el._statsText(), "— / 9 kVA");
+  assert.equal(old.el._share(), null);
+  assert.match(old.html, /class="gauge old"/);
+  assert.match(old.out, /Normal/, "the state of the loads does not change");
+  for (const [config, times] of [
+    [{}, {}],
+    [{ power_max_age: 0 }, {}],
+    [{ power_max_age: "often" }, {}],
+    [{ power_max_age: "01:00:00" }, {}],
+    // The same value received again
+    [{ power_max_age: 900 }, { reported: 2 }],
+    [{ power_max_age: 900, power_updated: "sensor.meter.seen" }, { seen: iso(3) }],
+    [{ power_max_age: 900, power_updated: "sensor.meter.seen" }, { seen: (NOW - 3 * MIN) / 1000 }],
+  ])
+    assert.match(of(config, times).out, /5 kVA of margin/, JSON.stringify([config, times]));
+  // A time asked for and not known: no margin either
+  for (const power_updated of ["sensor.meter.seen", "sensor.gone"]) assert.match(of({ power_max_age: 900, power_updated }, { min: 0 }).out, /Margin unknown.*Last reading: 4 kVA, at an unknown time/);
+});
+
+test("power_max_age with a rule: the meter tells the age, not the rule that changes with its loads (#19)", () => {
+  const hass = mockHass({ state: "normal" });
+  hass.states["sensor.meter"] = { entity_id: "sensor.meter", state: "5200", attributes: { unit_of_measurement: "VA" }, last_updated: new Date(NOW - 20 * MIN).toISOString() };
+  const shown = (config) => text(render(card(mc.LoadSheddingCard, config, hass)));
+  assert.match(shown({ power_max_age: 600 }), /of margin/);
+  assert.match(shown({ power_max_age: 600, power_updated: "sensor.meter" }), /Margin unknown.*Last reading: 5\.2 kVA at 18:52, 20 min ago/);
+  const el = card(mc.LoadSheddingCard, { power_updated: "sensor.meter" }, hass);
+  assert.ok(el._signature().includes(hass.states["sensor.meter"]), "drawn again when the meter reports");
+});

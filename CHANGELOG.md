@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2027-01-02
+
+### Features
+- **`power_max_age`**: a power of the house received too long ago no longer gives a margin. The card says *Margin unknown*, with the last reading and its time; what the coordinator decides does not change. `power_updated` names the meter, or the time of its last reading. Off by default, in YAML and in the visual editor (#19).
+
 ## 1.1.1 - 2027-01-01
 
 ### Features
